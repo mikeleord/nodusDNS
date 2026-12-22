@@ -6,14 +6,26 @@ SRC=${1:-/var/lib/nodusdns/tls}
 DST=/etc/nodusdns/tls
 new=0 had=0
 
+# The source folder belongs to the nodusdns user and here we are root: a link
+# put there could lead to any file. So it is read as nodusdns, once, into a
+# folder of root, and only those copies are checked and installed.
+T=$(mktemp -d -p /run)
+trap 'rm -rf "$T"' EXIT
+get() { # $1 source, $2 name of the copy, $3 bytes at most
+  [ -f "$1" ] || return 1
+  timeout 10 setpriv --reuid=nodusdns --regid=nodusdns --clear-groups --no-new-privs \
+    -- head -c $(($3 + 1)) -- "$1" >"$T/$2" 2>/dev/null || return 1
+  [ -s "$T/$2" ] && [ "$(stat -c %s "$T/$2")" -le "$3" ]
+}
+
 # certificate of the panel, DoT, DoQ and DoH3
 tls_files() {
-  [ -s "$SRC/fullchain.pem" ] && [ -s "$SRC/privkey.pem" ] || return 0
+  get "$SRC/fullchain.pem" fullchain.pem 262144 && get "$SRC/privkey.pem" privkey.pem 65536 || return 0
   local a b
-  a=$(openssl x509 -in "$SRC/fullchain.pem" -noout -pubkey | sha256sum)
-  b=$(openssl pkey -in "$SRC/privkey.pem" -pubout | sha256sum)
+  a=$(openssl x509 -in "$T/fullchain.pem" -noout -pubkey | sha256sum)
+  b=$(openssl pkey -in "$T/privkey.pem" -pubout | sha256sum)
   [ "$a" = "$b" ] || { echo "key and certificate do not match: not installing"; exit 1; }
-  if cmp -s "$SRC/fullchain.pem" "$DST/fullchain.pem" && cmp -s "$SRC/privkey.pem" "$DST/privkey.pem"; then
+  if cmp -s "$T/fullchain.pem" "$DST/fullchain.pem" && cmp -s "$T/privkey.pem" "$DST/privkey.pem"; then
     return 0
   fi
   new=1
@@ -21,8 +33,8 @@ tls_files() {
     cp -p "$DST/fullchain.pem" "$DST/fullchain.pem.prev"
     [ -f "$DST/privkey.pem" ] && cp -p "$DST/privkey.pem" "$DST/privkey.pem.prev"
   fi
-  install -m 0640 -o root -g _dnsdist "$SRC/privkey.pem" "$DST/privkey.pem.new"
-  install -m 0644 -o root -g root "$SRC/fullchain.pem" "$DST/fullchain.pem.new"
+  install -m 0640 -o root -g _dnsdist "$T/privkey.pem" "$DST/privkey.pem.new"
+  install -m 0644 -o root -g root "$T/fullchain.pem" "$DST/fullchain.pem.new"
   mv -f "$DST/privkey.pem.new" "$DST/privkey.pem"
   mv -f "$DST/fullchain.pem.new" "$DST/fullchain.pem"
 }
@@ -33,14 +45,13 @@ dnscrypt_files() {
   s=$(dirname "$SRC")/dnscrypt d=$DST/dnscrypt
   [ -s "$s/provider" ] || return 0
   for f in provider 1.cert 1.key 2.cert 2.key; do
-    # regular small files: the folder is written by the app, here we are root
-    [ -f "$s/$f" ] && [ ! -L "$s/$f" ] && [ "$(stat -c %s "$s/$f")" -le 300 ] || { echo "dnscrypt: $f not valid"; return 0; }
+    get "$s/$f" "$f" 300 || { echo "dnscrypt: $f not valid"; return 0; }
   done
   install -d -m 0750 -o root -g _dnsdist "$d"
   for f in 2.cert 2.key 1.cert 1.key provider; do
-    cmp -s "$s/$f" "$d/$f" && continue
+    cmp -s "$T/$f" "$d/$f" && continue
     new=1
-    install -m 0640 -o root -g _dnsdist "$s/$f" "$d/$f.new" && mv -f "$d/$f.new" "$d/$f"
+    install -m 0640 -o root -g _dnsdist "$T/$f" "$d/$f.new" && mv -f "$d/$f.new" "$d/$f"
   done
 }
 
