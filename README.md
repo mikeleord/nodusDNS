@@ -605,6 +605,15 @@ Code layout:
 | `deploy/`                          | dnsdist rules, systemd units, build and release scripts     |
 | `install.sh`                       | installation                                                |
 
+## Support the project
+
+nodusDNS is free. If it is useful to you and you want to help, you can donate
+through [GitHub Sponsors](https://github.com/sponsors/mikeleord), once or
+every month. Donations help maintain the project and add features; they do not
+unlock anything.
+
+Reporting a problem, correcting a translation or telling a friend helps too.
+
 ## License
 
 GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later): see

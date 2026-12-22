@@ -604,6 +604,16 @@ Struttura del codice:
 | `deploy/`                          | regole di dnsdist, unità systemd, script di build e release |
 | `install.sh`                       | installazione                                               |
 
+## Sostieni il progetto
+
+nodusDNS è gratuito. Se ti è utile e vuoi dare una mano, puoi donare con
+[GitHub Sponsors](https://github.com/sponsors/mikeleord), una volta sola o
+ogni mese. Le donazioni servono a mantenere il progetto e ad aggiungere
+funzioni; non sbloccano niente.
+
+Aiuta anche segnalare un problema, correggere una traduzione o parlarne a un
+amico.
+
 ## Licenza
 
 GNU Affero General Public License v3.0 o successiva (AGPL-3.0-or-later):
