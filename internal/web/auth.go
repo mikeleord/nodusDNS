@@ -90,6 +90,35 @@ func deny(w http.ResponseWriter, r *http.Request, code int, msg string) {
 	http.Error(w, msg, code)
 }
 
+// The forms open to everyone (login, code, language, first setup) are a few
+// short fields: a bigger or slower body is refused before it is read, so nobody
+// can fill memory or disk without an account.
+const (
+	maxPublicForm  = 64 << 10
+	publicFormTime = 15 * time.Second
+)
+
+// publicForm reads the form of a public page within those limits; false if the
+// request was refused.
+func publicForm(w http.ResponseWriter, r *http.Request) bool {
+	if r.Method != "POST" {
+		return true
+	}
+	rc := http.NewResponseController(w)
+	rc.SetReadDeadline(time.Now().Add(publicFormTime)) // not supported in the tests: no limit
+	r.Body = http.MaxBytesReader(w, r.Body, maxPublicForm)
+	err := r.ParseForm() // on its own: ParseMultipartForm hides its error
+	if err == nil {
+		err = r.ParseMultipartForm(maxPublicForm)
+	}
+	if err != nil && err != http.ErrNotMultipart {
+		deny(w, r, http.StatusRequestEntityTooLarge, "Request refused: form too big or incomplete")
+		return false
+	}
+	rc.SetReadDeadline(time.Time{})
+	return true
+}
+
 func (a *App) authMiddleware(next http.Handler) http.Handler {
 	api := a.apiHandler()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -108,11 +137,15 @@ func (a *App) authMiddleware(next http.Handler) http.Handler {
 				http.Redirect(w, r, "/setup", http.StatusSeeOther)
 				return
 			}
-			next.ServeHTTP(w, r)
+			if publicForm(w, r) {
+				next.ServeHTTP(w, r)
+			}
 			return
 		}
 		if public(r.URL.Path) {
-			next.ServeHTTP(w, r)
+			if publicForm(w, r) {
+				next.ServeHTTP(w, r)
+			}
 			return
 		}
 		var u store.User

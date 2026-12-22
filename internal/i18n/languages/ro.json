@@ -828,6 +828,7 @@
   "Request started: follow the steps below.": "Cerere pornită: urmează pașii de mai jos.",
   "Request in progress": "Cerere în curs",
   "Request refused: it does not come from this page": "Cerere refuzată: nu provine din această pagină",
+  "Request refused: form too big or incomplete": "Cerere refuzată: formular prea mare sau incomplet",
   "Requests": "Cereri",
   "DNS queries received from all devices since nodusDNS started.": "Cereri DNS primite de la toate dispozitivele de la pornirea nodusDNS.",
   "Queries nodusDNS answered with a block (blocklists, services, your rules or plugin rules).": "Cereri la care nodusDNS a răspuns cu blocarea (liste de blocare, servicii, regulile tale sau ale pluginurilor).",

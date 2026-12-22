@@ -828,6 +828,7 @@
   "Request started: follow the steps below.": "Richiesta avviata: segui i passaggi qui sotto.",
   "Request in progress": "Richiesta in corso",
   "Request refused: it does not come from this page": "Richiesta rifiutata: non arriva da questa pagina",
+  "Request refused: form too big or incomplete": "Richiesta rifiutata: modulo troppo grande o incompleto",
   "Requests": "Richieste",
   "DNS queries received from all devices since nodusDNS started.": "Richieste DNS arrivate da tutti i dispositivi da quando nodusDNS è partito.",
   "Queries nodusDNS answered with a block (blocklists, services, your rules or plugin rules).": "Richieste a cui nodusDNS ha risposto con il blocco (blocklist, servizi, regole tue o dei plugin).",
