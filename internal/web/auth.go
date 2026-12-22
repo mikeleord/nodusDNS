@@ -293,21 +293,28 @@ func (a *App) loginPost(w http.ResponseWriter, r *http.Request) {
 	pw := r.FormValue("password")
 	next := safeNext(r.FormValue("next"))
 	keys := []string{"u:" + strings.ToLower(name), clientKey(r)}
-	if wait := a.Limiter.Wait(keys...); wait > 0 {
+	done, wait := a.Limiter.Start(keys...)
+	if wait > 0 {
 		a.renderLogin(w, r, loginData{Next: next, User: name,
 			Error: fmt.Sprintf("Too many failed attempts: try again in %d minutes.", int(wait.Minutes())+1)})
 		return
 	}
 	u, ok := a.Store.UserByName(name)
-	if !ok {
+	good := false
+	if ok {
+		good = auth.Check(u.Pass, pw)
+	} else {
 		auth.CheckDummy(pw)
 	}
-	if !ok || !auth.Check(u.Pass, pw) {
+	if !good {
 		why := failPass
 		if !ok {
 			why = failUnknown
 		}
 		a.loginFailed(r, keys, why)
+	}
+	done()
+	if !good {
 		time.Sleep(300 * time.Millisecond)
 		a.renderLogin(w, r, loginData{Next: next, User: name, Error: "Wrong username or password."})
 		return
@@ -357,13 +364,18 @@ func (a *App) setupPost(w http.ResponseWriter, r *http.Request) {
 	pw := r.FormValue("password")
 	fail := func(msg string) { a.renderLogin(w, r, loginData{Setup: true, User: name, Error: msg}) }
 	key := clientKey(r)
-	if wait := a.Limiter.Wait(key, "setup"); wait > 0 {
+	done, wait := a.Limiter.Start(key, "setup")
+	if wait > 0 {
 		fail("Too many failed attempts: try again in a few minutes.")
 		return
 	}
 	code := strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(r.FormValue("code")), " ", ""))
-	if a.SetupCode == "" || code != a.SetupCode {
+	good := a.SetupCode != "" && code == a.SetupCode
+	if !good {
 		a.loginFailed(r, []string{key, "setup"}, failSetup)
+	}
+	done()
+	if !good {
 		fail(`Wrong code: find it with journalctl -u nodusdns | grep "first setup"`)
 		return
 	}

@@ -27,13 +27,23 @@ const (
 	argKeyLen  = 32
 )
 
+// slots: how many passwords are computed at the same time (19 MiB each), the
+// others wait: many logins together must not fill the memory.
+var slots = make(chan struct{}, 4)
+
+func argon(pw string, salt []byte, t, m uint32, th uint8, n uint32) []byte {
+	slots <- struct{}{}
+	defer func() { <-slots }()
+	return argon2.IDKey([]byte(pw), salt, t, m, th, n)
+}
+
 // Hash returns the password in the format $argon2id$v=19$m=…,t=…,p=…$salt$hash.
 func Hash(pw string) (string, error) {
 	salt := make([]byte, 16)
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
 	}
-	k := argon2.IDKey([]byte(pw), salt, argTime, argMemory, argThreads, argKeyLen)
+	k := argon(pw, salt, argTime, argMemory, argThreads, argKeyLen)
 	b := base64.RawStdEncoding
 	return fmt.Sprintf("$argon2id$v=19$m=%d,t=%d,p=%d$%s$%s", argMemory, argTime, argThreads, b.EncodeToString(salt), b.EncodeToString(k)), nil
 }
@@ -55,7 +65,7 @@ func Check(hash, pw string) bool {
 	if err1 != nil || err2 != nil || len(want) == 0 {
 		return false
 	}
-	got := argon2.IDKey([]byte(pw), salt, t, m, th, uint32(len(want)))
+	got := argon(pw, salt, t, m, th, uint32(len(want)))
 	return subtle.ConstantTimeCompare(got, want) == 1
 }
 
@@ -127,6 +137,7 @@ func SetupCode() string {
 type Limiter struct {
 	mu    sync.Mutex
 	fail  map[string]*attempts
+	open  map[string]int   // attempts being checked now (Start)
 	swept time.Time        // last cleanup of expired entries
 	now   func() time.Time // clock, for tests (nil = time.Now)
 	// Limits: errors before the block and maximum block (nil = defaults)
@@ -239,6 +250,50 @@ func (l *Limiter) Wait(keys ...string) time.Duration {
 		}
 	}
 	return w
+}
+
+// Start reserves an attempt before the check, so attempts sent together cannot
+// all pass before the first error is counted: for each key no more are open at
+// once than the errors left before the block. wait > 0: refused. Otherwise done
+// must be called once, after Fail or OK.
+func (l *Limiter) Start(keys ...string) (done func(), wait time.Duration) {
+	if w := l.Wait(keys...); w > 0 {
+		return nil, w
+	}
+	tries := DefaultTries
+	if l.Limits != nil {
+		tries, _ = l.Limits()
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.clock()
+	for _, k := range keys {
+		left := tries
+		if a := l.fail[k]; a != nil && !a.stale(now) {
+			if a.until.After(now) { // blocked since Wait
+				return nil, a.until.Sub(now)
+			}
+			left -= a.n
+		}
+		if l.open[k] >= max(left, 1) {
+			return nil, time.Second
+		}
+	}
+	if l.open == nil {
+		l.open = map[string]int{}
+	}
+	for _, k := range keys {
+		l.open[k]++
+	}
+	return func() {
+		l.mu.Lock()
+		defer l.mu.Unlock()
+		for _, k := range keys {
+			if l.open[k]--; l.open[k] <= 0 {
+				delete(l.open, k)
+			}
+		}
+	}, 0
 }
 
 // Fail: after tries errors (5) blocks for 1 minute, then doubles up to the

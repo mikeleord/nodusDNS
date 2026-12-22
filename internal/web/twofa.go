@@ -124,13 +124,18 @@ func (a *App) loginCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	keys := []string{twoFAKey(u), clientKey(r)}
-	if wait := a.Limiter.Wait(keys...); wait > 0 {
+	done, wait := a.Limiter.Start(keys...)
+	if wait > 0 {
 		a.renderLogin(w, r, loginData{Next: next, Code: true,
 			Error: fmt.Sprintf("Too many failed attempts: try again in %d minutes.", int(wait.Minutes())+1)})
 		return
 	}
-	if !a.checkCode(u, r.FormValue("code")) {
+	good := a.checkCode(u, r.FormValue("code"))
+	if !good {
 		a.loginFailed(r, keys, failCode)
+	}
+	done()
+	if !good {
 		time.Sleep(300 * time.Millisecond)
 		a.renderLogin(w, r, loginData{Next: next, Code: true, Error: "Wrong or already used code."})
 		return
@@ -161,9 +166,11 @@ func (a *App) checkCode(u store.User, code string) bool {
 
 // confirmCode: for the actions from the account, with the same brake as the login.
 func (a *App) confirmCode(u store.User, code string) (msg string) {
-	if a.Limiter.Wait(twoFAKey(u)) > 0 {
+	done, wait := a.Limiter.Start(twoFAKey(u))
+	if wait > 0 {
 		return i18n.N("Error: too many wrong attempts, try again in a few minutes")
 	}
+	defer done()
 	if !a.checkCode(u, code) {
 		a.Limiter.Fail(twoFAKey(u))
 		return i18n.N("Error: wrong or already used code")
@@ -210,10 +217,12 @@ func (a *App) twoFAStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	key := "u:" + strings.ToLower(me.Username)
-	if a.Limiter.Wait(key) > 0 {
+	done, wait := a.Limiter.Start(key)
+	if wait > 0 {
 		back(w, r, "/account", "Error: too many wrong attempts, try again in a few minutes")
 		return
 	}
+	defer done()
 	if !auth.Check(me.Pass, r.FormValue("old")) {
 		a.Limiter.Fail(key)
 		back(w, r, "/account", "Error: the current password is wrong")
