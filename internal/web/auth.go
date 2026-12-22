@@ -271,8 +271,15 @@ func (a *App) renderLogin(w http.ResponseWriter, r *http.Request, d loginData) {
 	}
 }
 
+// safeNext: the page to open after the login, only one of ours. Browsers drop
+// tabs and new lines from an address and read \ as /, so "/<tab>/other.site"
+// would lead away: with those characters it goes to the first page.
 func safeNext(n string) string {
-	if !strings.HasPrefix(n, "/") || strings.HasPrefix(n, "//") || strings.HasPrefix(n, "/\\") {
+	if strings.ContainsFunc(n, func(c rune) bool { return c < ' ' || c == 0x7f || c == '\\' }) {
+		return "/"
+	}
+	u, err := url.Parse(n)
+	if err != nil || u.Scheme != "" || u.Hostname() != "" || !strings.HasPrefix(n, "/") || strings.HasPrefix(n, "//") {
 		return "/"
 	}
 	return n
