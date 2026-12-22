@@ -1,0 +1,151 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "nodusDNS",
+        "description": "Conectează Home Assistant la panoul nodusDNS. Tokenul se creează în nodusDNS la Setări › Securitate › Tokenuri API: \"doar citire\" oferă doar senzori, \"complet\" adaugă și comutatoare și butoane.",
+        "data": {
+          "url": "Adresa panoului",
+          "token": "Token API",
+          "verify_ssl": "Verifică certificatul"
+        },
+        "data_description": {
+          "url": "De exemplu https://dns.exemplu.ro sau https://192.168.1.2",
+          "token": "Începe cu nd_. Se vede o singură dată, când îl creezi.",
+          "verify_ssl": "Dezactivează doar dacă panoul folosește încă certificatul provizoriu."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Token nodusDNS nou",
+        "description": "Tokenul pentru {url} nu mai este valid (revocat sau greșit). Lipește unul nou.",
+        "data": {
+          "token": "Token API"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Adresa nu este validă",
+      "invalid_auth": "Tokenul este greșit sau revocat",
+      "cannot_connect": "nodusDNS nu răspunde: verifică adresa și certificatul"
+    },
+    "abort": {
+      "already_configured": "Acest nodusDNS este deja configurat",
+      "reauth_successful": "Token actualizat"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opțiuni nodusDNS",
+        "data": {
+          "scan_interval": "Actualizează la fiecare",
+          "pause_minutes": "Durata pauzei comutatorului Blocare"
+        },
+        "data_description": {
+          "scan_interval": "Cât de des citește Home Assistant datele nodusDNS.",
+          "pause_minutes": "Oprind comutatorul Blocare, blocarea se suspendă pentru acest timp, apoi revine singură."
+        }
+      }
+    }
+  },
+  "selector": {
+    "pause_minutes": {
+      "options": {
+        "5": "5 minute",
+        "30": "30 de minute",
+        "60": "60 de minute"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "health": {
+        "name": "Probleme",
+        "state_attributes": {
+          "failed": {
+            "name": "Verificări eșuate"
+          },
+          "lists_updating": {
+            "name": "Liste în actualizare"
+          }
+        }
+      }
+    },
+    "button": {
+      "refresh_lists": {
+        "name": "Descarcă din nou listele"
+      }
+    },
+    "sensor": {
+      "queries": {
+        "name": "Interogări",
+        "unit_of_measurement": "interogări"
+      },
+      "blocked": {
+        "name": "Interogări blocate",
+        "unit_of_measurement": "interogări"
+      },
+      "blocked_pct": {
+        "name": "Procent blocat"
+      },
+      "blocklist_domains": {
+        "name": "Domenii în liste",
+        "unit_of_measurement": "domenii"
+      },
+      "paused_until": {
+        "name": "În pauză până la"
+      },
+      "version": {
+        "name": "Versiune"
+      }
+    },
+    "switch": {
+      "protection": {
+        "name": "Blocare"
+      },
+      "service": {
+        "name": "Blochează {service}"
+      }
+    }
+  },
+  "services": {
+    "pause": {
+      "name": "Suspendă blocarea",
+      "description": "Suspendă blocarea nodusDNS pentru câteva minute. Apoi revine singură.",
+      "fields": {
+        "config_entry_id": {
+          "name": "nodusDNS",
+          "description": "Instanța nodusDNS de comandat."
+        },
+        "minutes": {
+          "name": "Minute",
+          "description": "Cât durează pauza."
+        }
+      }
+    },
+    "resume": {
+      "name": "Reactivează blocarea",
+      "description": "Încheie pauza și reactivează blocarea.",
+      "fields": {
+        "config_entry_id": {
+          "name": "nodusDNS",
+          "description": "Instanța nodusDNS de comandat."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "read_only": {
+      "message": "Tokenul este doar pentru citire: creează în nodusDNS un token \"complet\""
+    },
+    "request_failed": {
+      "message": "nodusDNS nu a acceptat cererea: {error}"
+    },
+    "unknown_entry": {
+      "message": "Instanța nodusDNS nu a fost găsită"
+    },
+    "not_loaded": {
+      "message": "Această instanță nodusDNS nu este încărcată"
+    }
+  }
+}

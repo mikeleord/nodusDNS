@@ -1,0 +1,19 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Devices`}}</h1>
+<p class="lead">{{t `A profile adds rules and a schedule to a group of devices, for example Children or Work.`}}</p>
+{{template "devtabs" $}}
+<section class="panel">
+<header><h2>{{t `Profiles`}} {{help "devices#profiles-and-schedule"}}</h2></header>
+{{if .Profiles}}<div class="rows">{{range .Profiles}}<div class="row"><span><a href="/devices/profiles/{{.ID}}"><b>{{.Name}}</b></a>
+{{if eq .State 2}}<span class="badge red">{{t `everything blocked now`}}</span>{{else if eq .State 1}}<span class="badge red">{{t `services blocked now`}}</span>{{end}}
+<span class="sub">{{t `%d devices, %d time slots` .Devices (len .Rules.Slots)}}</span></span>
+<a class="btn ghost" href="/devices/profiles/{{.ID}}">{{t `Rules and schedule`}}</a></div>{{end}}</div>
+{{else}}<p class="empty-note">{{t `No profiles: all devices follow the network rules.`}}</p>{{end}}
+<form method="post" action="/devices/profiles/add" class="formrow"><input name="name" required maxlength="64" size="18" placeholder="{{t `e.g. Children`}}" aria-label="{{t `Profile name`}}"><button>{{t `Create profile`}}</button></form>
+</section>
+<section class="panel">
+<header><h2>{{t `Time zone`}}</h2><p>{{t `for the schedule the time is now`}} {{.Now.Format "15:04 MST"}}</p></header>
+<form method="post" action="/devices/profiles/timezone" class="formrow" style="margin-top:0"><input name="tz" value="{{.TZ}}" size="20" placeholder="Europe/Rome" autocapitalize="off" aria-label="{{t `Time zone`}}"><button>{{t `Save`}}</button></form>
+<p class="small muted" style="margin:6px 0 0">{{t `Empty = the server's. On a rented server it is usually UTC.`}}</p>
+</section>
+{{end}}{{end}}

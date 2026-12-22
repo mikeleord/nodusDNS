@@ -1,0 +1,27 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Resolution`}}</h1>
+<p class="lead">{{t `Individual requests, for as long as it takes to find out why a site or an app does not work. They stay in memory only, never on disk.`}}</p>
+{{template "restabs" $}}
+<section class="panel">
+<header><h2>{{t `Temporary log`}} {{help "resolution#temporary-log"}}</h2><span class="badge{{if .State.On}} red{{end}}">{{if .State.On}}{{t `on#alt`}}{{else}}{{t `off`}}{{end}}</span></header>
+{{if .State.On}}<form method="post" action="/resolution/query-log/stop" class="formrow" style="margin-top:0"><b>{{t `It turns off in %d minutes.` .Left}}</b>
+<button name="keep" value="0">{{t `Turn off and delete`}}</button><button class="ghost" name="keep" value="1">{{t `Turn off and keep`}}</button></form>
+{{else}}<form method="post" action="/resolution/query-log/start" class="formrow" style="margin-top:0"><b>{{t `Turn on for`}}</b>
+{{range .Minutes}}<button class="ghost" name="min" value="{{.}}">{{t `%d minutes` .}}</button>{{end}}</form>
+{{if .State.Rows}}<form method="post" action="/resolution/query-log/stop" class="formrow"><span class="small">{{t `The rows below are deleted automatically in %d minutes.` .Wipe}}</span> <button name="keep" value="0">{{t `Delete now`}}</button></form>{{end}}{{end}}
+<p class="small muted" style="margin:6px 0 0">{{t `It shows who asked for what: tell the people on your network before turning it on. Only administrators can see it. It keeps the last %d requests, and a restart deletes them.` .Max}}</p>
+{{if .Saved}}<p>{{t `Days saved by the query log, now off:`}} {{.Saved}} · <a href="/resolution/query-log?saved=1">{{t `Open`}}</a></p>
+{{else if not .HistOn}}<p class="small">{{t `To keep the requests for days, or watch them live, turn on Query log in`}} <a href="/settings/plugins">{{t `Plugins`}}</a>.</p>{{end}}
+</section>
+{{if or .State.On .State.Rows}}<section class="panel">
+<header><h2>{{t `Requests`}}</h2><p>{{t `newest first, at most %d` .Limit}}</p></header>
+<form method="get" action="/resolution/query-log" class="recform" style="margin-bottom:8px">{{if .HistOn}}<input type="hidden" name="temporary" value="1">{{end}}
+<label class="f-value"><span>{{t `Search for a domain, a device or an address`}}</span><input type="search" name="q" value="{{.Q}}" autocapitalize="off" spellcheck="false"></label>
+<label><span>{{t `Result`}}</span><select name="blocked"><option value="">{{t `all`}}</option><option value="1"{{if .Only}} selected{{end}}>{{t `blocked only`}}</option></select></label>
+<span class="f-btn"><button>{{t `Filter`}}</button></span></form>
+{{if .Rows}}<div class="scroll"><table class="stack"><thead><tr><th>{{t `Time`}}</th><th>{{t `Device`}}</th><th>{{t `Domain`}}</th><th>{{t `Type`}}</th><th>{{t `Protocol`}}</th><th>{{t `Result`}}</th></tr></thead><tbody>
+{{range .Rows}}<tr><td data-l="{{t `Time`}}">{{.When}}</td><td data-l="{{t `Device`}}">{{if .Known}}<b>{{.Client}}</b><span class="sub">{{.From}}</span>{{else}}<code>{{.Client}}</code>{{end}}</td><td data-l="{{t `Domain`}}" class="val"><a href="/blocklist?check={{.Name}}" title="{{t `Is this domain blocked?`}}">{{.Name}}</a></td><td data-l="{{t `Type`}}">{{.TypeName}}</td><td data-l="{{t `Protocol`}}">{{.Proto}}</td><td data-l="{{t `Result`}}">{{if .Blocked}}<span class="badge red">{{t `blocked#f`}}</span>{{else}}<span class="badge green">{{t `allowed#f`}}</span>{{end}}</td></tr>{{end}}
+</tbody></table></div>
+{{else}}<p class="empty-note">{{if or .Q .Only}}{{t `No requests match this filter.`}}{{else}}{{t `No requests yet: open the site that does not work.`}}{{end}}</p>{{end}}
+</section>{{end}}
+{{end}}{{end}}

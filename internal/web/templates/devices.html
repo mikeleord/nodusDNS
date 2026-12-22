@@ -1,0 +1,95 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Devices`}}</h1>
+<p class="lead">{{t `How to connect routers, computers and phones, including encrypted DNS.`}}</p>
+{{template "devtabs" $}}
+
+<div class="cols">
+<section class="panel">
+<header><h2>{{t `Server name`}}</h2>{{if $.Admin}}<a href="/settings/certificates" class="btn ghost">{{t `Change in Certificates`}}</a>{{end}}</header>
+<p style="margin:0">{{if .ServerName}}<b>{{.ServerName}}</b>{{else}}<span class="badge">{{t `none`}}</span> <span class="small muted">{{t `using the IP address`}} {{.IP}}</span>{{end}}{{if .Public}} <span class="small muted">· {{t `from the Internet`}} {{.Public}}</span>{{end}}</p>
+</section>
+<section class="panel">
+<header><h2>{{t `Certificate`}}</h2></header>
+{{if .Cert.OK}}<p style="margin:0"><span class="badge green">{{t `valid`}}</span> {{t `until`}} {{.Cert.NotAfter.Format "02/01/2006"}} {{t `for`}} <b>{{range $i, $n := .Cert.Names}}{{if $i}}, {{end}}{{$n}}{{end}}</b></p>
+{{if not .CertMatch}}<div class="banner err" style="margin:8px 0 0">{{t `The certificate does not cover`}} <b>{{.Host}}</b>{{t `: devices will refuse the encrypted connection.`}}</div>{{end}}
+{{else}}<p style="margin:0"><span class="badge">{{t `off`}}</span> <span class="small muted">{{t .Cert.Err}}{{t `. Classic DNS works anyway; the encrypted ones start once there is a certificate.`}}</span></p>{{end}}
+</section>
+</div>
+
+<section class="panel">
+<header><h2>{{t `Addresses`}} {{help "devices#how-to-connect"}}</h2><p>{{t `For the whole network`}}{{if $.Admin}} · <a href="/settings/protocols">{{t `Protocols`}}</a>{{end}}</p></header>
+<div class="scroll"><table class="stack">
+<tbody>{{range .Plain}}<tr><td data-l="{{t `Type`}}"><b>{{t .Name}}</b><span class="sub{{if .Bad}} warn{{end}}">{{t .Note}}</span></td><td data-l="{{t `Address`}}" class="val"><code>{{.Value}}</code></td><td class="n"><button type="button" class="ghost icon" data-copy="{{.Value}}">{{t `Copy`}}</button></td></tr>{{end}}
+{{range .Encrypted}}<tr><td data-l="{{t `Type`}}"><b>{{t .Name}}</b><span class="sub">{{t .Note}}</span></td><td data-l="{{t `Address`}}" class="val"><code>{{.Value}}</code></td><td class="n"><button type="button" class="ghost icon" data-copy="{{.Value}}">{{t `Copy`}}</button></td></tr>{{end}}
+</tbody></table></div>
+<details style="margin-top:8px"><summary class="small">{{t `DNS Stamp (sdns://)`}}</summary>
+<div class="scroll"><table class="stack"><tbody>{{range .Stamps}}<tr><td data-l="{{t `Type`}}"><b>{{.Name}}</b>{{with .Note}}<span class="sub">{{t .}}</span>{{end}}</td><td data-l="{{t `Stamp`}}" class="val"><code>{{.Value}}</code></td><td class="n"><button type="button" class="ghost icon" data-copy="{{.Value}}">{{t `Copy`}}</button></td></tr>{{end}}</tbody></table></div>
+</details>
+</section>
+
+{{if or .On.doh (and .On.dot (eq .DoTPort 853))}}<section class="panel">
+<header><h2>{{t `Profile for iPhone, iPad and Mac`}}</h2></header>
+<form method="get" action="/settings/devices/apple.mobileconfig" class="recform">
+<label><span>{{t `Protocol`}}</span><select name="proto">{{if .On.doh}}<option value="https">{{t `DoH (recommended)`}}</option>{{end}}{{if and .On.dot (eq .DoTPort 853)}}<option value="tls">{{t `DoT`}}</option>{{end}}</select></label>
+<label><span>{{t `Profile name`}}</span><input type="text" name="name" value="nodusDNS" size="16"></label>
+<label class="f-value"><span>{{t `Only on these Wi-Fi networks (optional, comma separated)`}}</span><input type="text" name="ssid" placeholder="{{t `e.g. Home, Home-5G`}}"></label>
+<span class="f-btn"><button>{{t `Download the profile`}}</button></span>
+</form>
+<p class="small muted" style="margin:6px 0 0">{{t `Open it on the device (Safari on iPhone), then Settings › Profile Downloaded › Install. The profile is not signed, so it shows as "Unverified": that is normal. If the server can only be reached from home, list your Wi-Fi networks: away from home the phone will use the normal DNS.`}}</p>
+</section>{{end}}
+
+{{if and $.Admin .On.doh}}<section class="panel" id="firefox">
+<header><h2>{{t `Firefox with a file (advanced users)`}} {{help "devices#firefox-with-policies-json"}}</h2></header>
+<form method="get" action="/settings/devices/policies.json" class="recform">
+<label><span>{{t `Rules of`}}</span><select name="device"><option value="0">{{t `the whole network, without an ID`}}</option>{{range .Devices}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label>
+<label><span>{{t `If nodusDNS does not answer`}}</span><select name="fallback"><option value="0">{{t `Firefox stops: filters always apply`}}</option><option value="1">{{t `Firefox uses the computer's DNS`}}</option></select></label>
+<label><span>{{t `The Firefox user`}}</span><select name="unlocked"><option value="0">{{t `cannot change it`}}</option><option value="1">{{t `can change it`}}</option></select></label>
+<span class="f-btn"><button>{{t `Download policies.json`}}</button></span>
+</form>
+<p class="small muted" style="margin:6px 0 0">{{t `It sets the DoH address and the exceptions for home names, which Firefox will ask the computer's DNS for.`}} {{if .HomeNames}}{{t `Exceptions right now:`}} {{range $i, $n := .HomeNames}}{{if $i}}, {{end}}<code>{{$n}}</code>{{end}}. {{t `If you add a zone, download it again.`}}{{else}}{{t `There are no home names right now.`}}{{end}}</p>
+</section>{{end}}
+
+<section class="panel">
+<header><h2>{{t `How to set it up`}} {{help "devices#how-to-connect"}}</h2></header>
+<div class="guides">
+<details><summary><b>{{t `Router`}}</b> {{t `(the whole home at once)`}}</summary>
+<ol><li>{{t `Open the router's admin panel, section`}} <i>{{t `LAN`}}</i> {{t `or`}} <i>{{t `DHCP`}}</i>.</li>
+<li>{{t `As`}} <i>{{t `DNS server`}}</i> {{t `for the devices enter`}} <code>{{.IP}}</code> {{t `and leave the second one empty (a different second DNS would bypass the filters).`}}</li>
+<li>{{t `Save and reconnect the devices (or turn Wi-Fi off and on).`}}</li></ol>
+<p class="small muted">{{t `FRITZ!Box: Home Network › Network › Network Settings › IPv4 › Local DNS server. OpenWrt: Network › Interfaces › LAN › DHCP Server › Advanced › DHCP-Options`}} <code>6,{{.IP}}</code>{{t `. MikroTik: IP › DHCP Server › Networks › DNS Servers. If the router has IPv6, also turn off the IPv6 DNS announced by the router.`}}</p></details>
+
+{{if .On.doh}}<details><summary><b>{{t `Windows 11`}}</b></summary>
+<ol><li>{{t `Settings › Network & internet › Wi-Fi (or Ethernet) › network properties › DNS server assignment › Edit › Manual.`}}</li>
+<li>{{t `IPv4 on, preferred DNS`}} <code>{{.IP}}</code>.</li>
+<li>{{t `DNS encryption:`}} <i>{{t `Encrypted only (DNS over HTTPS)`}}</i>{{t `, template`}} <i>{{t `Manual`}}</i>{{t `, URL`}} <code>{{.DoH}}</code>.</li></ol>
+<p class="small muted">{{t `With PowerShell (administrator):`}} <code>{{t `Add-DnsClientDohServerAddress -ServerAddress`}} {{.IP}} -DohTemplate {{.DoH}} {{t `-AllowFallbackToUdp $false`}}</code></p></details>{{end}}
+
+{{if and .On.dot (eq .DoTPort 853)}}<details><summary><b>{{t `Android`}}</b> {{t `(9 and later)`}}</summary>
+<ol><li>{{t `Settings › Network & internet (or Connections › More connection settings) ›`}} <i>{{t `Private DNS`}}</i>.</li>
+<li>{{t `Choose`}} <i>{{t `Private DNS provider hostname`}}</i> {{t `and type`}} <code>{{.Host}}</code>.</li></ol>
+<p class="small muted">{{t `It only works with a name and a valid certificate. It applies to all networks, so`}} {{.Host}} {{t `is reachable from outside your home too.`}}</p></details>{{end}}
+
+<details><summary><b>{{t `iPhone, iPad and Mac`}}</b></summary>
+<p>{{t `Use the`}} <b>{{t `profile`}}</b> {{t `above. Alternatively, for classic DNS only: Settings › Wi-Fi › (i) of the network › Configure DNS › Manual ›`}} <code>{{.IP}}</code>.</p></details>
+
+{{if .On.dot}}<details><summary><b>{{t `Linux`}}</b> {{t `(systemd-resolved)`}}</summary>
+<p>{{t `In`}} <code>{{t `/etc/systemd/resolved.conf`}}</code>:</p>
+<pre class="zonefile">{{t `[Resolve] DNS=`}}{{.IP}}{{if ne .DoTPort 853}}:{{.DoTPort}}{{end}}#{{.Host}}
+{{t `DNSOverTLS=yes Domains=~.`}}</pre>
+<p class="small muted">{{t `Then`}} <code>{{t `sudo systemctl restart systemd-resolved`}}</code> {{t `and check with`}} <code>{{t `resolvectl status`}}</code>.</p></details>{{end}}
+
+{{if .On.doh}}<details><summary><b>{{t `Firefox`}}</b></summary>
+<ol><li>{{t `Settings › Privacy & Security › DNS over HTTPS ›`}} <i>{{t `Custom`}}</i>.</li>
+<li>{{t `Provider`}} <i>{{t `Custom`}}</i>: <code>{{.DoH}}</code>.</li>
+<li>{{t `To open your home names too, untick`}} <i>{{t `Always warn me if secure DNS isn’t available`}}</i>.</li></ol>
+<p class="small muted">{{t `Without the tick blocked sites stay blocked, but if nodusDNS does not answer Firefox uses the computer's DNS.`}} {{t `Without this setting Firefox does not turn on its own DoH: the server prevents it (anti-bypass).`}}</p></details>{{end}}
+
+{{if .On.doh}}<details><summary><b>{{t `Chrome, Edge, Brave`}}</b></summary>
+<ol><li>{{t `Settings › Privacy and security › Security ›`}} <i>{{t `Use secure DNS`}}</i>.</li>
+<li>{{t `Choose`}} <i>{{t `Custom`}}</i> {{t `and type`}} <code>{{.DoH}}</code>.</li></ol></details>{{end}}
+
+{{if .On.doq}}<details><summary><b>{{t `AdGuard app and similar`}}</b></summary>
+<p>{{t `Add a custom DNS server with`}} <code>{{.DoQ}}</code> {{t `(DoQ), or paste one of the stamps from the Addresses section.`}}</p></details>{{end}}
+</div>
+</section>
+{{end}}{{end}}

@@ -1,0 +1,47 @@
+{{define "login"}}<!DOCTYPE html>
+<html lang="{{.Lang}}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .Test}}[{{t `TEST INSTANCE`}}] {{end}}{{.Product}} {{.Edition}} · {{if .Setup}}{{t `First setup`}}{{else}}{{t `Sign in#title`}}{{end}}</title>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="/static/favicon.ico" sizes="16x16 32x32 48x48">
+</head><body class="loginpage{{if .Test}} labeled{{end}}">
+{{if .Test}}<div class="test-instance" role="note">{{t `TEST INSTANCE`}}</div>{{end}}
+<main class="loginbox">
+<div class="brand"><img src="/static/logo-64.png" width="28" height="28" alt=""> {{.Product}}</div>
+<div class="ed ed-{{.EdID}}">{{.Edition}}</div>
+{{if .HTTPS}}<div class="banner">{{t `This page is not encrypted.`}} <a href="{{.HTTPS}}">{{t `Switch to HTTPS`}}</a>{{if .Setup}} {{t `before choosing the password`}}{{end}}.</div>{{end}}
+{{range .Banners}}<div class="banner plugin" title="{{t `Message from the plugin %s` .Plugin}}">{{.Text}}</div>{{end}}
+{{with .Info}}<div class="banner">{{.}}</div>{{end}}
+{{with .Error}}<div class="banner err" role="alert">{{.}}</div>{{end}}
+{{if .Setup}}
+<h1>{{t `First setup`}}</h1>
+<p class="small muted">{{t `Create the administrator. For security you need the code written in the service log:`}}<br><code>journalctl -u nodusdns | grep "first setup"</code></p>
+<form method="post" action="/setup" class="stackform">
+<label>{{t `Code`}}<input name="code" autocomplete="off" autocapitalize="characters" required placeholder="{{t `XXXX-XXXX`}}"></label>
+<label>{{t `Username`}}<input name="username" value="{{.User}}" autocomplete="username" autocapitalize="off" required></label>
+<label>{{t `Password`}} <span class="small muted">{{t `(at least 10 characters)`}}</span><input type="password" name="password" autocomplete="new-password" minlength="10" required></label>
+<label>{{t `Repeat the password`}}<input type="password" name="password2" autocomplete="new-password" minlength="10" required></label>
+<button>{{t `Create and sign in`}}</button>
+</form>
+{{else if .Code}}
+<h1>{{t `Two-step verification`}}</h1>
+<form method="post" action="/login/code" class="stackform">
+<input type="hidden" name="next" value="{{.Next}}">
+<label>{{t `Authenticator app code`}}<input name="code" inputmode="text" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="20" required autofocus></label>
+<button>{{t `Sign in`}}</button>
+</form>
+<p class="small muted" style="margin:10px 0 0">{{t `Without your phone you can type one of the recovery codes.`}} <a href="/login">{{t `Start over`}}</a></p>
+{{else}}
+<h1>{{t `Sign in#title`}}</h1>
+<form method="post" action="/login" class="stackform">
+<input type="hidden" name="next" value="{{.Next}}">
+<label>{{t `Username`}}<input name="username" value="{{.User}}" autocomplete="username" autocapitalize="off" required {{if not .User}}autofocus{{end}}></label>
+<label>{{t `Password`}}<input type="password" name="password" autocomplete="current-password" required {{if .User}}autofocus{{end}}></label>
+<button>{{t `Sign in`}}</button>
+</form>
+{{end}}
+<form method="post" action="/login/language" class="plain langpick" data-nofetch>
+{{range .Langs}}<button name="language" value="{{.Code}}" class="ghost small{{if eq .Code $.Lang}} on{{end}}" lang="{{.Code}}">{{.Name}}</button>{{end}}
+</form>
+</main>
+</body></html>{{end}}

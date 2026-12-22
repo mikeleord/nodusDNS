@@ -1,0 +1,34 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Settings`}}</h1>
+<p class="lead">{{t `What devices receive when a domain is blocked.`}}</p>
+{{template "settabs" $}}
+<section class="panel">
+<header><h2>{{t `Answer for blocked domains`}} {{help "settings#answer-for-blocked-domains"}}</h2></header>
+<form method="post" action="/settings" class="choice">
+<label><input type="radio" name="mode" value="zero" {{if eq .Mode "zero"}}checked{{end}} data-autosubmit>
+<span><b>0.0.0.0</b> {{t `(recommended)`}}<span class="sub">{{t `Answers with a null address: apps stop retrying right away.`}}</span></span></label>
+<label><input type="radio" name="mode" value="nxdomain" {{if eq .Mode "nxdomain"}}checked{{end}} data-autosubmit>
+<span><b>{{t `NXDOMAIN`}}</b><span class="sub">{{t `Answers «the domain does not exist».`}}</span></span></label>
+<label><input type="radio" name="mode" value="page" {{if eq .Mode "page"}}checked{{end}} data-autosubmit>
+<span><b>{{t `Block page`}}</b><span class="sub">{{t `Answers with the address of nodusDNS, which explains why the site is blocked.`}}</span></span></label>
+</form>
+{{with .Block}}<details style="margin-top:10px"{{if eq $.Data.Mode "page"}} open{{end}}>
+<summary><b>{{t `Customise the block page`}}</b></summary>
+{{if .BadPort}}<p class="banner err" style="margin:8px 0">{{t `The HTTP panel is on port %d: the block page only shows if it is on port 80 (Protocols tab).` .BadPort}}</p>{{end}}
+<div class="banner" style="margin:8px 0">{{t `Almost all sites use HTTPS: there the browser first shows a certificate warning (“your connection is not private”), because nobody can have the certificate of someone else's site. The page shows properly only with http:// addresses. For most networks 0.0.0.0 remains the cleanest choice.`}}</div>
+<form method="post" action="/settings/page">
+<div class="recform">
+<label class="f-value"><span>{{t `Title`}}</span><input type="text" name="title" maxlength="100" value="{{.Title}}" placeholder="{{t `Site blocked`}}"></label>
+<label class="f-value"><span>{{t `Contact (email, phone or website)`}}</span><input type="text" name="contact" maxlength="200" value="{{.Contact}}"></label>
+</div>
+<label class="small" style="display:block;margin-top:8px">{{t `Message`}}<textarea name="text" rows="3" maxlength="2000" placeholder="{{t `This site is blocked by the rules of this network.`}}">{{.Text}}</textarea></label>
+<label class="inline-check"><input type="checkbox" name="reason" value="1"{{if .Reason}} checked{{end}}><span>{{t `Show the reason (list or service that blocks the site)`}}</span></label>
+<div class="recform" style="margin-top:8px">
+<label class="f-value"><span>{{t `Address of the page (empty = automatic)`}}</span><input type="text" name="ips" value="{{.IPs}}" placeholder="{{.Auto}}"></label>
+<label class="f-value"><span>{{t `Other names of the panel`}}</span><textarea name="hosts" rows="2" style="min-height:0" spellcheck="false">{{.Hosts}}</textarea></label>
+</div>
+<p class="small muted" style="margin:6px 0 8px">{{t `With the page on, names that nodusDNS does not know show the block page. The IP address, the certificate name and the local zones always open the panel; if you open it with another name, add it here.`}}</p>
+<button>{{t `Save`}}</button> <a class="btn ghost" href="/settings/page/preview" target="_blank" rel="noopener">{{t `Preview`}}</a>
+</form></details>{{end}}
+</section>
+{{end}}{{end}}

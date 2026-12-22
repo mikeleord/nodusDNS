@@ -1,0 +1,84 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Dashboard`}} {{help "dashboard"}}</h1>
+<p class="lead">{{if .All}}{{num64 .All}} {{t `requests since startup (`}}{{ago .Since}}{{t `), of which`}} {{printf "%.1f" .BlockedPct}}{{t `% blocked.`}} <span class="small muted" data-updated></span>{{else}}{{t `No requests since startup (`}}{{ago .Since}}{{t `): set`}} {{$.DNSAddr}} {{t `as DNS on your devices.`}}{{end}}</p>
+
+{{range $.Banners}}<div class="banner plugin" style="margin:0 0 10px" title="{{t `Message from the plugin %s` .Plugin}}">{{.Text}}</div>{{end}}
+{{range .Health}}{{if not .OK}}<div class="banner{{if not .Warn}} err{{end}}" style="margin:0 0 10px"><b>{{.Name}}:</b> {{.Detail}} <span class="small muted">· {{ago .Since}}</span></div>{{end}}{{end}}
+{{if and .UnknownMax (gt .Unknown .UnknownMax)}}<div class="banner err" style="margin:0 0 10px">{{t `%d unrecognised clients in the last 24 hours (threshold %d).` .Unknown .UnknownMax}}{{if $.Admin}} <a href="/devices">{{t `Devices`}}</a> · <a href="/settings/security#client">{{t `Change the threshold`}}</a>{{end}}</div>{{end}}
+{{template "pause" $}}
+<div class="kpis">
+<div class="kpi" tabindex="0" data-tip="{{t `DNS queries received from all devices since nodusDNS started.`}}"><span>{{t `Requests`}}</span><b>{{num64 .All}}</b></div>
+<div class="kpi red" tabindex="0" data-tip="{{t `Queries nodusDNS answered with a block (blocklists, services, your rules or plugin rules).`}}"><span>{{t `Blocked#f-pl`}}</span><b>{{num64 .Blocked}}</b></div>
+<div class="kpi" tabindex="0" data-tip="{{t `Blocked divided by queries, since nodusDNS started.`}}"><span>{{t `Blocked share`}}</span><b>{{printf "%.1f" .BlockedPct}}%</b></div>
+<div class="kpi" tabindex="0" data-tip="{{t `Distinct domains in the enabled blocklists (each also blocks its subdomains).`}}"><span>{{t `Domains in blocklists`}}</span><b>{{num $.Status.BlockKeys}}</b></div>
+<div class="kpi{{if and .UnknownMax (gt .Unknown .UnknownMax)}} red{{end}}" tabindex="0" data-tip="{{t `Distinct clients in the last 24 hours (since startup, if more recent) and how many are not in Devices. In memory only.`}}"><span>{{t `Clients in 24 hours`}}</span><b>{{num .Clients}}</b><span>{{t `%d unrecognised` .Unknown}}</span></div>
+</div>
+
+{{range $.Tiles}}<section class="panel tile">
+<header><h2>{{t .Title}}</h2>{{if .Note}}<p>{{t .Note}}</p>{{end}}</header>
+<div class="kpis">{{range .Items}}<div class="kpi{{if .Warn}} red{{end}}" tabindex="0"{{if .Tip}} data-tip="{{t .Tip}}"{{end}}><span>{{t .Label}}</span><b>{{.Value}}</b>{{if .Detail}}<span>{{t .Detail .Arg}}</span>{{end}}</div>{{end}}</div>
+{{if .Charts}}<div class="sparks">{{range .Charts}}<figure class="spark"><figcaption><b>{{t .Label}}</b> {{range .Lines}}<span class="sp-{{.Class}}"><i></i>{{t .Name}}</span>{{end}}<span class="muted">max {{.Max}}</span></figcaption>
+<svg viewBox="0 0 300 48" preserveAspectRatio="none" role="img" aria-label="{{t .Label}}: {{t `last 24 hours`}}">{{range .Lines}}{{$c := .Class}}{{range spark .}}<polyline class="sp-{{$c}}" points="{{.}}"/>{{end}}{{end}}</svg>
+<div class="x"><span>-24 h</span><span>-12 h</span><span>{{t `now`}}</span></div></figure>{{end}}</div>{{end}}
+</section>
+{{end}}<section class="panel">
+<header><h2>{{t `Last 24 hours`}} {{help "dashboard#charts-and-rankings"}}</h2>
+<div class="legend"><span><i style="background:var(--blue)"></i>{{t `resolved`}}</span><span><i style="background:var(--red)"></i>{{t `blocked#f-pl`}}</span></div></header>
+<div class="chart">
+<div class="y"><span>{{.SeriesMax}}</span><span>{{half .SeriesMax}}</span><span>0</span></div>
+<div class="bars" role="img" aria-label="{{t `Requests every 30 minutes in the last 24 hours`}}">
+{{$max := .SeriesMax}}{{range .Series}}<div class="bar{{if not .Total}} empty{{end}}" style="height:{{pct .Total $max}}%" tabindex="0" data-tip="{{hm .Start}}–{{hm30 .Start}} · {{t `%d queries, %d blocked (%s%%)` .Total .Blocked (share .Blocked .Total)}}"><i style="height:{{pct .Blocked .Total}}%"></i></div>{{end}}
+</div>
+<div class="x">{{range xlabels .Series}}<span>{{t .}}</span>{{end}}</div>
+</div>
+</section>
+
+<section class="panel">
+<header><h2>{{t `Last 30 days`}}</h2><p>{{num64 .DaysTotal}} {{t `requests,`}} {{num64 .DaysBlock}} {{t `blocked · totals only, no domains or addresses`}}</p></header>
+<div class="chart">
+<div class="y"><span>{{.DaysMax}}</span><span>{{half .DaysMax}}</span><span>0</span></div>
+<div class="bars" role="img" aria-label="{{t `Requests per day in the last 30 days`}}">
+{{$dmax := .DaysMax}}{{range .Days}}<div class="bar{{if not .Total}} empty{{end}}" style="height:{{pct .Total $dmax}}%" tabindex="0" data-tip="{{.Day.Format "02/01"}} · {{t `%d queries, %d blocked (%s%%)` .Total .Blocked (share .Blocked .Total)}}"><i style="height:{{pct .Blocked .Total}}%"></i></div>{{end}}
+</div>
+<div class="x">{{range daylabels .Days}}<span>{{.}}</span>{{end}}</div>
+</div>
+</section>
+
+<div class="cols">
+<section class="panel">
+<header><h2>{{t `Most requested domains`}} {{help "dashboard#charts-and-rankings"}}</h2></header>
+{{if .TopDomains}}<div class="rows">{{$m := topmax .TopDomains}}{{range .TopDomains}}
+<div class="row" tabindex="0" data-tip="{{t `%s: %d queries since nodusDNS started` .Name .Count}}"><span class="name" style="--w:{{pct .Count $m}}%">{{.Name}}</span><span class="n">{{.Count}}</span></div>{{end}}</div>
+{{else}}<p class="empty-note">{{t `No data yet.`}}</p>{{end}}
+</section>
+<section class="panel">
+<header><h2>{{t `Blocked domains`}}</h2></header>
+{{if .TopBlocked}}<div class="rows">{{$m := topmax .TopBlocked}}{{range .TopBlocked}}
+<div class="row red" tabindex="0" data-tip="{{t `%s: blocked %d times since nodusDNS started` .Name .Count}}"><span class="name" style="--w:{{pct .Count $m}}%">{{.Name}}</span><span class="n">{{.Count}}</span></div>{{end}}</div>
+{{else}}<p class="empty-note">{{t `No blocks so far.`}}</p>{{end}}
+</section>
+</div>
+
+{{if .TopOn}}<section class="panel">
+<header><h2>{{t `Most active clients`}} {{help "dashboard#charts-and-rankings"}}</h2><p>{{t `in memory only, never on disk`}}</p></header>
+{{if .TopClients}}<div class="rows">{{$m := (index .TopClients 0).Count}}{{range .TopClients}}
+<div class="row"><span class="name" style="--w:{{pct .Count $m}}%">{{.Name}}{{if not .Known}} <span class="badge">{{t `unrecognised`}}</span>{{end}}</span><span class="n">{{.Count}}</span></div>{{end}}</div>
+{{else}}<p class="empty-note">{{t `No data yet.`}}</p>{{end}}
+</section>{{end}}
+
+<section class="panel" >
+<header><h2>{{t `By request type`}}</h2><p>{{t `Only resolved requests`}}</p></header>
+{{if .ByType}}<div class="rows">{{$m := topmax .ByType}}{{range .ByType}}
+<div class="row"><span class="name" style="--w:{{pct .Count $m}}%">{{.Name}}</span><span class="n">{{.Count}}</span></div>{{end}}</div>
+{{else}}<p class="empty-note">{{t `No data yet.`}}</p>{{end}}
+{{if .OverLimit}}<p class="small muted">{{.OverLimit}} {{t `requests for domains beyond the memory limit, not listed.`}}</p>{{end}}
+</section>
+
+{{if .Health}}<section class="panel">
+<header><h2>{{t `Service status`}} {{help "dashboard#service-status"}}</h2><p>{{t `checked every minute · last`}} {{hm .HealthAt}} {{t `· alerts in Settings › Alerts`}}</p></header>
+<div class="rows">{{range .Health}}<div class="row"><span><span class="dot {{if .OK}}green{{else if .Warn}}amber{{else}}red{{end}}"></span><b>{{.Name}}</b></span><span class="small muted">{{.Detail}}</span></div>{{end}}</div>
+</section>{{else if .HealthOn}}<section class="panel">
+<header><h2>{{t `Service status`}} {{help "dashboard#service-status"}}</h2></header>
+<p class="small muted">{{t `First check in progress… (a few seconds after start-up)`}}</p>
+</section>{{end}}
+{{end}}{{end}}

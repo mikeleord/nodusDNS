@@ -1,0 +1,8 @@
+[Unit]
+Description=nodusDNS: installs the certificate when the app gets a new one
+
+[Path]
+PathChanged=/var/lib/nodusdns/tls/reload
+
+[Install]
+WantedBy=multi-user.target

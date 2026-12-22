@@ -1,0 +1,10 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Token created`}}</h1>
+<p class="lead"><b>{{.Name}}</b></p>
+<section class="panel">
+<div class="banner">{{t `Copy it now: once you leave this page it cannot be seen again.`}}</div>
+<p style="margin:10px 0"><code>{{.Token}}</code> <button type="button" class="ghost icon" data-copy="{{.Token}}">{{t `Copy`}}</button></p>
+<pre class="zonefile">curl -H "Authorization: Bearer {{.Token}}" https://{{.Host}}/api/v1/status</pre>
+<p style="margin:12px 0 0"><a class="btn" href="/settings/security#token">{{t `I have copied the token`}}</a> · <a href="/manual/api">{{t `Manual`}}</a></p>
+</section>
+{{end}}{{end}}

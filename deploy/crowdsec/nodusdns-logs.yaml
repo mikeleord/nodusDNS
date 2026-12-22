@@ -1,0 +1,34 @@
+# CrowdSec parser for the lines of nodusDNS (from the nodusdns service) and of dnsdist
+# (nodusdns.lua). Goes in /etc/crowdsec/parsers/s01-parse/. The lines have only
+# address, reason, duration and counters: never user names, domains or
+# devices. The format is checked by deploy/crowdsec_test.go.
+onsuccess: next_stage
+filter: "evt.Parsed.program in ['nodusdns', 'dnsdist']"
+name: nodusdns/nodusdns-logs
+description: "nodusDNS: failed and blocked logins, DNS blocks"
+nodes:
+  - grok:
+      pattern: '%{DATA}nodusdns: login failed ip=%{IP:source_ip} reason=%{NOTSPACE:reason}'
+      apply_on: message
+    statics:
+      - meta: log_subtype
+        value: nodusdns_login_failed
+  - grok:
+      pattern: '%{DATA}nodusdns: login blocked ip=%{IP:source_ip} duration=%{INT:duration} count=%{INT:count} repeat=%{INT:repeat} crowdsec=%{INT:crowdsec}'
+      apply_on: message
+    statics:
+      - meta: log_subtype
+        value: nodusdns_login_blocked
+  - grok:
+      pattern: '%{DATA}nodusdns: dns blocked ip=%{IP:source_ip} network=%{NOTSPACE:network} reason=%{NOTSPACE:reason} duration=%{INT:duration} action=%{WORD:action} count=%{INT:count} repeat=%{INT:repeat} crowdsec=%{INT:crowdsec}'
+      apply_on: message
+    statics:
+      - meta: log_subtype
+        value: nodusdns_dns_blocked
+statics:
+  - meta: service
+    value: nodusdns
+  - meta: log_type
+    value: nodusdns
+  - meta: source_ip
+    expression: "evt.Parsed.source_ip"

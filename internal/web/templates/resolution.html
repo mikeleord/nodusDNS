@@ -1,0 +1,94 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Resolution`}}</h1>
+<p class="lead">{{t `How addresses are found: whom to ask, which domains to send elsewhere and which names are already known. Every change is active within seconds, without restarts.`}}</p>
+{{template "restabs" $}}
+
+<section class="panel">
+<header><h2>{{t `Mode`}} {{help "resolution#mode"}}</h2><a href="/resolution?rootcheck=1" class="btn ghost">{{t `Check full recursion`}}</a></header>
+{{with .RootCheck}}<div class="banner{{if not .OK}} err{{end}}">{{t .Detail}}</div>{{end}}
+<form method="post" action="/resolution/mode" class="choice">
+<label><input type="radio" name="mode" value="forward" {{if eq .Mode "forward"}}checked{{end}} data-autosubmit>
+<span><b>{{t `Forwarders`}}</b><span class="sub">{{t `Asks the public resolvers chosen below, over an encrypted connection (DoT, DoH or DoQ).`}}</span></span></label>
+<label><input type="radio" name="mode" value="recursive" {{if eq .Mode "recursive"}}checked{{end}} data-autosubmit>
+<span><b>{{t `Full recursion`}}</b><span class="sub">{{t `Resolves on its own starting from the root servers, without depending on anyone. Outgoing port 53 must be open.`}}</span></span></label>
+</form>
+</section>
+
+<section class="panel">
+<header><h2>{{t `Forwarders`}} {{help "resolution#forwarders"}}</h2><p>{{if ne .Mode "forward"}}{{t `Not used in full recursion`}}{{else}}{{t `With several forwarders active the fastest is used`}}{{end}}</p></header>
+<div class="scroll"><table class="stack">
+<thead><tr><th style="width:56px">{{t `Active`}}</th><th>{{t `Resolver`}}</th><th>{{t `Addresses`}}</th><th>{{t `Protocol`}}</th><th></th></tr></thead>
+<tbody>{{range .Upstreams}}{{$u := .}}<tr>
+<td data-l="{{t `Active`}}"><form method="post" action="/resolution/upstream/toggle"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="on" value="{{if .Enabled}}0{{else}}1{{end}}">
+<label class="switch"><input type="checkbox" {{if .Enabled}}checked{{end}} data-autosubmit aria-label="{{.Name}}"><span></span></label></form></td>
+<td data-l="{{t `Resolver`}}"><b>{{t .Name}}</b>{{if .Descr}}<span class="sub">{{t .Descr}}</span>{{end}}</td>
+<td data-l="{{t `Addresses`}}"><span class="small">{{.Addrs}}</span>{{if and .Host (ne .Host .Name)}}<span class="sub">{{.Host}}</span>{{end}}</td>
+<td data-l="{{t `Protocol`}}"><form method="post" action="/resolution/upstream/proto" class="inline-switch"><input type="hidden" name="id" value="{{.ID}}">
+<select name="proto" data-autosubmit aria-label="{{t `Protocol`}} {{.Name}}">{{range .Protos}}<option value="{{.}}"{{if eq . $u.Proto}} selected{{end}}>{{t (index $.Data.ProtoNames .)}}</option>{{end}}</select>
+{{if .Verified}}<span class="badge green">{{t `verified`}}</span>{{else if eq .Proto "plain"}}<span class="badge red">{{t `not encrypted`}}</span>{{else}}<span class="badge">{{t `not verified`}}</span>{{end}}</form></td>
+<td>{{if not .Builtin}}<form method="post" action="/resolution/upstream/delete" data-confirm="{{t `Remove %s?` .Name}}"><input type="hidden" name="id" value="{{.ID}}"><button class="danger icon">{{t `Remove`}}</button></form>{{end}}</td>
+</tr>{{end}}</tbody></table></div>
+<p class="small muted" style="margin:6px 0 0">{{t `"Verified" means nodusDNS checks the forwarder's certificate: nobody can impersonate it. Before turning one on or changing protocol, nodusDNS really tests it.`}}</p>
+{{if .NoTLSCheck}}<p class="banner err" style="margin:8px 0 0">{{t `This Recursor is too old to check DoT certificates (version 5.4 is needed). Update it, or use DoH.`}}</p>{{end}}
+<details style="margin-top:10px"><summary><b>{{t `Add a forwarder`}}</b></summary>
+<form method="post" action="/resolution/upstream/add" class="recform" style="margin-top:8px">
+<label><span>{{t `Protocol`}}</span><select name="proto"><option value="dot">DoT</option><option value="doh">DoH</option><option value="doq">DoQ</option><option value="plain">{{t `unencrypted`}}</option></select></label>
+<label class="f-value"><span>{{t `Server (name or full address)`}}</span><input type="text" name="server" autocapitalize="off" spellcheck="false" placeholder="{{t `e.g. dns.quad9.net or https://dns.quad9.net/dns-query`}}"></label>
+<label class="f-value"><span>{{t `IP (empty = nodusDNS looks it up)`}}</span><textarea id="up-addrs" name="addrs" rows="1" style="min-height:0" spellcheck="false" placeholder="{{t `e.g. 9.9.9.9 149.112.112.112`}}"></textarea></label>
+<label><span>{{t `Name (optional)`}}</span><input type="text" id="up-name" name="name" size="14"></label>
+<span class="f-btn"><button>{{t `Test and add`}}</button></span></form>
+<p class="small muted" style="margin:6px 0 0">{{t `The server name is used to check the certificate: without it, DoT encrypts but does not check who is on the other side. In the IP field you can also paste lines as in Technitium, one per line:`}} <code>dns.quad9.net (9.9.9.9:853)</code>, <code>https://dns.quad9.net/dns-query (9.9.9.9)</code>.</p>
+</details>
+</section>
+
+<section class="panel">
+<header><h2>{{t `Conditional forwarding`}} {{help "resolution#conditional-forwarding"}}</h2></header>
+<p class="small muted" style="margin-top:0">{{t `A domain goes to a specific server, for example home names to the router.`}}</p>
+{{if .Zones}}<div class="rows">{{range .Zones}}
+<div class="row"><span><b>{{.Zone}}</b> → {{.Servers}}<span class="sub">{{if .NoDNSSEC}}{{t `private domain, DNSSEC skipped`}}{{else}}{{t `DNSSEC verified`}}{{end}}</span></span>
+<form method="post" action="/resolution/zone/delete" data-confirm="{{t `Remove the forwarding for %s?` .Zone}}"><input type="hidden" name="zone" value="{{.Zone}}"><button class="danger icon">{{t `Remove`}}</button></form></div>{{end}}</div>
+{{else}}<p class="empty-note">{{t `No forwarding.`}}</p>{{end}}
+<form method="post" action="/resolution/zone/add" class="formrow">
+<input type="text" id="zone" name="zone" placeholder="{{t `e.g. home.lan`}}" size="12" required autocapitalize="off">
+<input type="text" id="zone-servers" name="servers" placeholder="{{t `e.g. 192.168.1.1`}}" size="14" required>
+<label class="small"><input type="checkbox" name="nodnssec" value="1" checked> {{t `private domain`}}</label>
+<button>{{t `Add`}}</button></form>
+</section>
+
+<section class="panel" >
+<header><h2>{{t `DNSSEC and cache`}} {{help "resolution#dnssec-and-cache"}}</h2></header>
+<div class="scroll"><table>
+<tr><td>{{t `DNSSEC`}}</td><td>{{t .DNSSEC}}</td></tr>
+<tr><td>{{t `Stale answers`}}</td><td>{{t .ServeStale}}</td></tr>
+<tr><td>{{t `Prefetch`}}</td><td>{{t .Prefetch}}</td></tr>
+<tr><td>{{t `Extended errors (EDE)`}}</td><td>{{t `on: devices see the reason for an error, and "Blocked" for blocked domains`}}</td></tr>
+<tr><td>{{t `DNS64`}}</td><td><form method="post" action="/resolution/dns64" class="inline-switch"><input type="hidden" name="on" value="{{if .DNS64}}0{{else}}1{{end}}">
+<label class="switch"><input type="checkbox" {{if .DNS64}}checked{{end}} data-autosubmit aria-label="{{t `DNS64`}}"><span></span></label>
+<span class="small muted">{{t `Only for networks without IPv4 with a NAT64 gateway (`}}{{"64:ff9b::/96"}}{{t `). Changing it restarts the Recursor and clears the cache.`}}</span></form></td></tr>
+<tr><td>{{t `Cache`}}</td><td><form method="post" action="/resolution/cache" class="formrow" style="margin:0" data-confirm="{{t `Clear the whole cache? For a few minutes answers will be a bit slower.`}}">
+<button class="ghost">{{t `Clear all`}}</button></form>
+<form method="post" action="/resolution/cache" class="formrow" style="margin:6px 0 0">
+<input type="text" name="domain" placeholder="{{t `e.g. example.com`}}" size="18" autocapitalize="off" required aria-label="{{t `Domain to remove from the cache`}}">
+<button class="ghost">{{t `Remove from cache`}}</button></form>
+<span class="small muted">{{t `A domain is removed with all its subdomains. Useful after a site changes its DNS.`}}</span></td></tr>
+</table></div>
+</section>
+
+<section class="panel">
+<details{{if ne .Adv .AdvDefault}} open{{end}}>
+<summary><b>{{t `Advanced`}}</b> <span class="small muted">{{t `Recursor options for experts: the defaults are usually fine`}}</span></summary>
+<form method="post" action="/resolution/advanced" style="margin-top:10px">
+<label class="inline-check"><input type="checkbox" name="qname_min" value="1" {{if .Adv.QNameMin}}checked{{end}}>
+<span><b>{{t `QNAME minimization`}}</b><span class="sub">{{t `Asks outside servers only for the part of the name they need (RFC 9156): more privacy. Default: on.`}}</span></span></label>
+<div class="recform" style="margin-top:8px">
+<label><span>{{t `Wait per server (ms)`}}</span><input type="number" name="timeout" value="{{.Adv.Timeout}}" min="{{index (index .AdvLimits "timeout") 0}}" max="{{index (index .AdvLimits "timeout") 1}}" style="width:7em" required></label>
+<label><span>{{t `Maximum time for an answer (ms)`}}</span><input type="number" name="max_total" value="{{.Adv.MaxTotal}}" min="{{index (index .AdvLimits "max_total") 0}}" max="{{index (index .AdvLimits "max_total") 1}}" style="width:7em" required></label>
+<label><span>{{t `Outgoing queries per question`}}</span><input type="number" name="max_qperq" value="{{.Adv.MaxQPerQ}}" min="{{index (index .AdvLimits "max_qperq") 0}}" max="{{index (index .AdvLimits "max_qperq") 1}}" style="width:6em" required></label>
+<label><span>{{t `Recursion depth`}}</span><input type="number" name="max_depth" value="{{.Adv.MaxDepth}}" min="{{index (index .AdvLimits "max_depth") 0}}" max="{{index (index .AdvLimits "max_depth") 1}}" style="width:6em" required></label>
+</div>
+<p class="small muted" style="margin:6px 0 8px">{{t `Defaults:`}} {{.AdvDefault.Timeout}} ms, {{.AdvDefault.MaxTotal}} ms, {{.AdvDefault.MaxQPerQ}}, {{.AdvDefault.MaxDepth}}. {{t `The Recursor has no retry count: if a server does not answer within the wait it moves to the next one, up to the maximum time. Saving restarts the Recursor and clears the cache.`}}</p>
+<button>{{t `Save`}}</button> <button class="ghost" name="reset" value="1" formnovalidate>{{t `Default values`}}</button>
+</form>
+</details>
+</section>
+{{end}}{{end}}

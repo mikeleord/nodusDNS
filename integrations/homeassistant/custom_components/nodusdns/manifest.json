@@ -1,0 +1,11 @@
+{
+  "domain": "nodusdns",
+  "name": "nodusDNS",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://github.com/mikeleord/nodusDNS",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "version": "1.0.0"
+}

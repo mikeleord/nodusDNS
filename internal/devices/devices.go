@@ -1,0 +1,732 @@
+// Package devices: devices with their own ID, profiles with schedules and
+// client counting.
+//
+// The app writes devices.txt and a couple of CDB files per profile; nodusdns.lua
+// rereads them every 5 seconds without restarting dnsdist. A device is recognised
+// by the ID in the DoH path (/dns-query/<id>) or in the DoT/DoQ name
+// (<id>.domain), or by its address. The schedules are computed by the app: dnsdist
+// receives only the current state.
+package devices
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"hash/maphash"
+	"log"
+	"math/big"
+	"net/netip"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"nodusdns/internal/cdb"
+	"nodusdns/internal/filter"
+	"nodusdns/internal/notify"
+	"nodusdns/internal/store"
+)
+
+// schedule state of a profile, as nodusdns.lua reads it
+const (
+	timeNone  = 0 // outside the time slots
+	timeTimed = 1 // the services chosen for the schedules are blocked
+	timeAll   = 2 // everything blocked
+)
+
+type Manager struct {
+	St       *store.Store
+	Dir      string
+	Services func() []filter.Service // service catalogue; nil until loaded
+	Now      func() time.Time
+	Clients  *Clients
+	Send     func(ctx context.Context, kind, text string) error
+
+	mu      sync.Mutex
+	written map[string][]byte // last content written for each file
+	alerted bool
+	alertAt time.Time           // last alert for unknown clients
+	idAlert map[int64]time.Time // last "ID from many addresses" alert, per device
+	RunDir  string              // in-memory folder (/run/nodusdns); "" = MACs are not used
+}
+
+func New(st *store.Store, dir string, services func() []filter.Service, send func(ctx context.Context, kind, text string) error) *Manager {
+	m := &Manager{St: st, Dir: dir, Services: services, Now: time.Now, Clients: NewClients(), Send: send, written: map[string][]byte{},
+		idAlert: map[int64]time.Time{}}
+	m.Clients.SetKeep(m.ListOn(), m.TopOn())
+	return m
+}
+
+// ---- ID ----
+
+// without characters that are easily confused (0/o, 1/l/i)
+const idChars = "abcdefghjkmnpqrstuvwxyz23456789"
+
+// plain: Italian and Romanian accented letters (and similar) without accent.
+var plain = func() map[rune]rune {
+	m := map[rune]rune{}
+	for to, from := range map[rune]string{'a': "àáâãäåă", 'e': "èéêë", 'i': "ìíîï", 'o': "òóôõö",
+		'u': "ùúûü", 'c': "ç", 'n': "ñ", 's': "șş", 't': "țţ"} {
+		for _, c := range from {
+			m[c] = to
+		}
+	}
+	return m
+}()
+
+// NewIdent: simplified name + 8 random characters. The random part is the
+// key: whoever does not know it cannot guess the address.
+func NewIdent(name string) string {
+	var b strings.Builder
+	dash := true // no dash at the start
+	for _, c := range strings.ToLower(name) {
+		if x, ok := plain[c]; ok {
+			c = x
+		}
+		switch {
+		case c >= 'a' && c <= 'z' || c >= '0' && c <= '9':
+			b.WriteRune(c)
+			dash = false
+		case !dash:
+			b.WriteByte('-')
+			dash = true
+		}
+		if b.Len() >= 30 {
+			break
+		}
+	}
+	s := strings.Trim(b.String(), "-")
+	if s == "" {
+		s = "dev"
+	}
+	r := make([]byte, 8)
+	for i := range r {
+		n, err := rand.Int(rand.Reader, big.NewInt(int64(len(idChars))))
+		if err != nil {
+			panic(err)
+		}
+		r[i] = idChars[n.Int64()]
+	}
+	return s + "-" + string(r)
+}
+
+// ---- schedules ----
+
+// Location: the time zone of the schedules; without a choice the server one applies.
+func (m *Manager) Location() *time.Location {
+	if tz := m.St.Setting("profile_tz", ""); tz != "" {
+		if l, err := time.LoadLocation(tz); err == nil {
+			return l
+		}
+	}
+	return time.Local
+}
+
+// Active: the time slot applies at time t.
+func Active(s store.Slot, t time.Time) bool {
+	day := (int(t.Weekday()) + 6) % 7 // Monday = 0
+	min := t.Hour()*60 + t.Minute()
+	if s.From < s.To {
+		return s.Days[day] && min >= s.From && min < s.To
+	}
+	// ends the next day
+	return s.Days[day] && min >= s.From || s.Days[(day+6)%7] && min < s.To
+}
+
+// TimeState: what is blocked now by schedule (0 nothing, 1 services, 2 everything).
+func TimeState(r store.ProfileRules, t time.Time) int {
+	st := timeNone
+	for _, s := range r.Slots {
+		if !Active(s, t) {
+			continue
+		}
+		if s.All {
+			return timeAll
+		}
+		st = timeTimed
+	}
+	return st
+}
+
+// ---- files for dnsdist ----
+
+func b01(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+// Apply writes the changed files.
+func (m *Manager) Apply() error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	devs, err := m.St.Devices()
+	if err != nil {
+		return err
+	}
+	profs, err := m.St.Profiles()
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Join(m.Dir, "profiles"), 0o755); err != nil {
+		return err
+	}
+	svc := map[string][]string{}
+	var all []filter.Service
+	if m.Services != nil {
+		all = m.Services()
+	}
+	for _, s := range all {
+		svc[s.ID] = s.Domains
+	}
+	labels, err := m.St.Labels()
+	if err != nil {
+		return err
+	}
+	inside := map[int64]bool{}
+	now := m.Now().In(m.Location())
+	var b strings.Builder
+	b.WriteString("# generated by nodusDNS, do not edit\n")
+	if m.RunDir != "" {
+		fmt.Fprintf(&b, "r %s\n", filepath.Join(m.RunDir, neighFile))
+	}
+	for _, l := range labels {
+		inside[l.ID] = l.Inside
+		nets := strings.Fields(l.Nets)
+		if l.ID == store.LabelHome {
+			nets = strings.Fields(m.St.Setting("dns_acl", ""))
+			if len(nets) == 0 {
+				nets = slices.Clone(filter.ACLDefault)
+			}
+		}
+		dyn, err := m.St.DDNSNets(l.ID)
+		if err != nil {
+			return err
+		}
+		nets = append(nets, dyn...)
+		for _, n := range nets {
+			fmt.Fprintf(&b, "v %s %d\n", n, b01(l.Inside))
+		}
+	}
+	keep := map[string]bool{}
+	exists := map[int64]bool{}
+	for _, p := range profs {
+		exists[p.ID] = true
+		r := p.Rules
+		sets := []struct {
+			name     string
+			services []string
+			domains  []string
+		}{{"block", r.Services, r.Block}, {"timed", r.Timed, nil}, {"allow", nil, r.Allow}, {"permit", r.Permit, nil}}
+		for _, s := range sets {
+			f := fmt.Sprintf("%d-%s.cdb", p.ID, s.name)
+			keep[f] = true
+			path := filepath.Join(m.Dir, "profiles", f)
+			if len(s.services) > 0 && all == nil {
+				// catalogue not yet loaded (start): the previous file stays
+				if _, err := os.Stat(path); err == nil {
+					continue
+				}
+			}
+			keys := slices.Clone(s.domains)
+			for _, id := range s.services {
+				keys = append(keys, svc[id]...)
+			}
+			slices.Sort(keys)
+			keys = slices.Compact(keys)
+			sum := []byte(strings.Join(keys, "\n"))
+			if old, ok := m.written[f]; ok && bytes.Equal(old, sum) {
+				continue
+			}
+			if err := cdb.WriteFile(path, keys, []byte("1")); err != nil {
+				return err
+			}
+			m.written[f] = sum
+		}
+		fmt.Fprintf(&b, "p %d base=%d safe=%d time=%d\n", p.ID, b01(!r.NoNetwork), b01(r.Safe), TimeState(r, now))
+		if len(r.Permit) > 0 {
+			fmt.Fprintf(&b, "f %d\n", p.ID)
+		}
+		if t := m.PausedUntil(p.ID); !t.IsZero() {
+			fmt.Fprintf(&b, "z %d %d\n", p.ID, t.Unix())
+		}
+	}
+	for _, d := range devs {
+		if !d.Enabled {
+			continue
+		}
+		view, prof := "-", d.Profile // "-" = the network decides
+		if d.Label != store.LabelNone {
+			view = fmt.Sprint(b01(inside[d.Label]))
+		}
+		if !exists[prof] {
+			prof = 0
+		}
+		fmt.Fprintf(&b, "d %d %s %s %d\n", d.ID, d.Ident, view, prof)
+		for _, n := range strings.Fields(d.Nets) {
+			fmt.Fprintf(&b, "n %s %d\n", n, d.ID)
+		}
+	}
+	// the MACs become the current addresses, in a separate file that lives
+	// only in memory (/run): client addresses do not go to disk.
+	// dnsdist reads it afterwards, so it wins over an address written by hand that in the
+	// meantime has moved to someone else
+	var nb strings.Builder
+	for _, d := range devs {
+		if !d.Enabled {
+			continue
+		}
+		for _, mac := range strings.Fields(d.MAC) {
+			for _, a := range m.Clients.AddrsOf(mac) {
+				fmt.Fprintf(&nb, "n %s %d\n", netip.PrefixFrom(a, a.BitLen()), d.ID)
+			}
+		}
+	}
+	if txt := []byte(nb.String()); m.RunDir != "" && !bytes.Equal(m.written[neighFile], txt) {
+		if err := writeAtomic(filepath.Join(m.RunDir, neighFile), txt); err != nil {
+			return err
+		}
+		m.written[neighFile] = txt
+	}
+	if txt := []byte(b.String()); !bytes.Equal(m.written["devices.txt"], txt) {
+		if err := writeAtomic(filepath.Join(m.Dir, "devices.txt"), txt); err != nil {
+			return err
+		}
+		m.written["devices.txt"] = txt
+	}
+	// files of deleted profiles
+	old, _ := os.ReadDir(filepath.Join(m.Dir, "profiles"))
+	for _, e := range old {
+		if strings.HasSuffix(e.Name(), ".cdb") && !keep[e.Name()] {
+			os.Remove(filepath.Join(m.Dir, "profiles", e.Name()))
+			delete(m.written, e.Name())
+		}
+	}
+	return nil
+}
+
+// PausedUntil: end of the pause of a profile, zero if it is not paused.
+func (m *Manager) PausedUntil(profile int64) time.Time {
+	return filter.PauseEnd(m.St.Setting(pauseKey(profile), ""))
+}
+
+// Pause suspends for min minutes (0 = resume at once) all the blocks for the
+// devices of a profile, schedules included.
+func (m *Manager) Pause(profile int64, min int) error {
+	v, err := filter.PauseValue(min)
+	if err != nil {
+		return err
+	}
+	if err := m.St.SetSetting(pauseKey(profile), v); err != nil {
+		return err
+	}
+	return m.Apply()
+}
+
+func pauseKey(profile int64) string { return fmt.Sprintf("pause_profile_%d", profile) }
+
+// neighFile: addresses of the devices chosen by MAC, in RunDir.
+const neighFile = "neighbors.txt"
+
+func writeAtomic(path string, b []byte) error {
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, b, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
+
+// Changed: after a change of the devices. The ones just added must not
+// stay among the unknown.
+func (m *Manager) Changed() error {
+	devs, err := m.St.Devices()
+	if err != nil {
+		return err
+	}
+	macs := map[string]bool{}
+	var nets []netip.Prefix
+	for _, d := range devs {
+		for _, x := range strings.Fields(d.MAC) {
+			macs[x] = true
+		}
+		for _, n := range strings.Fields(d.Nets) {
+			if p, err := netip.ParsePrefix(n); err == nil {
+				nets = append(nets, p)
+			}
+		}
+	}
+	m.Clients.forget(func(a netip.Addr, mac string) bool {
+		return macs[mac] || slices.ContainsFunc(nets, func(p netip.Prefix) bool { return p.Contains(a) })
+	})
+	return m.Apply()
+}
+
+// ---- alert for too many unknown clients ----
+
+const DefaultUnknownMax = 20
+
+// UnknownMax: alert threshold, 0 = off.
+func (m *Manager) UnknownMax() int {
+	var n int
+	if _, err := fmt.Sscanf(m.St.Setting("clients_max", ""), "%d", &n); err == nil && n >= 0 && n <= 100000 {
+		return n
+	}
+	return DefaultUnknownMax
+}
+
+// TopOn: ranking of the clients in the Dashboard, in memory only.
+func (m *Manager) TopOn() bool { return m.St.Setting("clients_top", "0") == "1" }
+
+// ListOn: the list of detected devices, in memory only.
+func (m *Manager) ListOn() bool { return m.St.Setting("clients_list", "1") == "1" }
+
+// Check alerts once when the threshold is exceeded, at most once a
+// day; it rearms below it.
+func (m *Manager) Check(ctx context.Context) string {
+	max := m.UnknownMax()
+	_, unknown := m.Clients.Count(m.Now())
+	over := max > 0 && unknown > max
+	if !over || m.alerted {
+		m.alerted = over
+		return ""
+	}
+	if !m.alertAt.IsZero() && m.Now().Sub(m.alertAt) < 24*time.Hour {
+		return "" // already alerted today: retry if it is still like this tomorrow
+	}
+	m.alerted, m.alertAt = true, m.Now()
+	text := fmt.Sprintf("⚠️ %d unrecognised clients in the last 24 hours (threshold %d). If you do not expect them, check Settings › Security.", unknown, max)
+	log.Printf("client: %s", text)
+	if m.Send != nil {
+		if err := m.Send(ctx, notify.Clients, text); err != nil {
+			log.Printf("clients: alert not sent: %v", err)
+		}
+	}
+	return text
+}
+
+// Run: every 10 seconds the profile schedules, every minute the threshold.
+func (m *Manager) Run(ctx context.Context) {
+	t := time.NewTicker(10 * time.Second)
+	defer t.Stop()
+	for i := 0; ; i++ {
+		if err := m.Clients.refreshNeighbors(m.Now()); err != nil && i == 0 {
+			log.Printf("devices: MAC addresses not available: %v", err)
+		}
+		if err := m.Apply(); err != nil {
+			log.Printf("devices: %v", err)
+		}
+		if i%6 == 5 {
+			m.Check(ctx)
+			m.CheckIDs(ctx)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
+// ---- client counting ----
+
+const (
+	clientWindow = 24 * time.Hour
+	clientMax    = 50_000 // beyond this, new ones are not counted (memory)
+)
+
+// Clients counts the distinct clients of the last 24 hours, in memory only.
+// Whoever is on the same local network counts once per MAC, even if it has several
+// addresses. The real address is kept only for the list of detected clients and the
+// ranking, and disappears when both are off.
+type Clients struct {
+	Known func(netip.Addr) bool // other known addresses (followed devices)
+
+	mu    sync.Mutex
+	list  bool // list of detected clients
+	top   bool // ranking
+	seen  map[clientKey]*client
+	neigh map[netip.Addr]neighbor
+	// for each device, from which addresses (IPv6: /64 networks) it came:
+	// only fingerprints with random seed and time of the last query, in memory
+	addrs map[int64]map[uint64]time.Time
+}
+
+type clientKey struct {
+	dev int64
+	fp  uint64
+}
+
+type client struct {
+	last time.Time
+	n    uint64
+	ip   netip.Addr
+	mac  string
+	ok   bool // known
+}
+
+// random seed: the address cannot be traced back from the fingerprint
+var seed = maphash.MakeSeed()
+
+func fingerprint[T comparable](v T) uint64 { return maphash.Comparable(seed, v) }
+
+func NewClients() *Clients {
+	return &Clients{seen: map[clientKey]*client{}, neigh: map[netip.Addr]neighbor{}, addrs: map[int64]map[uint64]time.Time{}}
+}
+
+// Seen: a query from from; dev = device recognised by dnsdist (0 =
+// none). Without MAC, in IPv6 the /64 network counts: addresses change often.
+func (c *Clients) Seen(from []byte, dev int64, now time.Time) {
+	a, ok := netip.AddrFromSlice(from)
+	if !ok {
+		return
+	}
+	a = a.Unmap()
+	if a.IsLoopback() && dev == 0 {
+		return // the server itself (health check, Query)
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if dev != 0 {
+		c.addrSeen(dev, a, now)
+	}
+	k, mac := clientKey{dev: dev}, ""
+	if dev == 0 {
+		if mac = c.neigh[a].mac; mac != "" {
+			k.fp = fingerprint(mac)
+		} else if a.Is6() {
+			p, _ := a.Prefix(64)
+			k.fp = fingerprint(p.Addr())
+		} else {
+			k.fp = fingerprint(a)
+		}
+	}
+	x := c.seen[k]
+	if x == nil {
+		if len(c.seen) >= clientMax {
+			return
+		}
+		x = &client{ok: dev != 0 || c.Known != nil && c.Known(a)}
+		c.seen[k] = x
+	}
+	x.last = now
+	if c.list || c.top {
+		x.ip, x.mac = a, mac
+	}
+	if c.top {
+		x.n++
+	}
+}
+
+// Count: distinct clients in the last 24 hours and how many not recognised.
+func (c *Clients) Count(now time.Time) (all, unknown int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for k, x := range c.seen {
+		if now.Sub(x.last) > clientWindow {
+			delete(c.seen, k)
+			continue
+		}
+		all++
+		if !x.ok {
+			unknown++
+		}
+	}
+	return all, unknown
+}
+
+// LastSeen: last query of a device and from where (zero = never
+// since start; invalid address if not kept).
+func (c *Clients) LastSeen(dev int64) (time.Time, netip.Addr) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if x := c.seen[clientKey{dev: dev}]; x != nil {
+		return x.last, x.ip
+	}
+	return time.Time{}, netip.Addr{}
+}
+
+// forget removes from the unknown whoever is now a device. Without addresses
+// it is not known who it is: all are counted again.
+func (c *Clients) forget(match func(a netip.Addr, mac string) bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for k, x := range c.seen {
+		if k.dev == 0 && (!x.ip.IsValid() || match(x.ip, x.mac)) {
+			delete(c.seen, k)
+		}
+	}
+}
+
+// SetKeep turns the list of detected clients and the ranking on or off; with both
+// off the addresses are deleted.
+func (c *Clients) SetKeep(list, top bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.list, c.top = list, top
+	for _, x := range c.seen {
+		if !top {
+			x.n = 0
+		}
+		if !list && !top {
+			x.ip, x.mac = netip.Addr{}, ""
+		}
+	}
+}
+
+// TopClient: a row of the ranking.
+type TopClient struct {
+	Dev   int64
+	Name  string // device name, or address
+	Count uint64
+	Known bool
+}
+
+// Top: the clients with most queries (nil if the ranking is off).
+func (c *Clients) Top(n int) []TopClient {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	var out []TopClient
+	for k, x := range c.seen {
+		if x.n == 0 {
+			continue
+		}
+		out = append(out, TopClient{Dev: k.dev, Name: x.ip.String(), Count: x.n, Known: x.ok})
+	}
+	slices.SortFunc(out, func(a, b TopClient) int {
+		if a.Count != b.Count {
+			if a.Count > b.Count {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(a.Name, b.Name)
+	})
+	return out[:min(n, len(out))]
+}
+
+// ---- an ID used by many addresses ----
+
+const (
+	DefaultIDAddrsMax = 5   // different addresses in 24 hours beyond which an alert is sent
+	IDAddrsLimit      = 100 // maximum threshold that can be chosen
+	idAddrsPerDev     = 256 // fingerprints kept per device (memory)
+	idAddrsDevs       = 10_000
+)
+
+// addrSeen: device dev made a query from a. With c.mu held.
+func (c *Clients) addrSeen(dev int64, a netip.Addr, now time.Time) {
+	if a.IsLoopback() {
+		return
+	}
+	if a.Is6() {
+		p, _ := a.Prefix(64)
+		a = p.Addr()
+	}
+	fp := fingerprint(a)
+	m := c.addrs[dev]
+	if m == nil {
+		if len(c.addrs) >= idAddrsDevs {
+			return
+		}
+		m = map[uint64]time.Time{}
+		c.addrs[dev] = m
+	}
+	if _, ok := m[fp]; !ok && len(m) >= idAddrsPerDev {
+		return
+	}
+	m[fp] = now
+}
+
+// IDAddrs: for each device, from how many different addresses it came
+// in the last 24 hours. Removes the oldest fingerprints.
+func (c *Clients) IDAddrs(now time.Time) map[int64]int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	out := map[int64]int{}
+	for dev, m := range c.addrs {
+		for fp, t := range m {
+			if now.Sub(t) > clientWindow {
+				delete(m, fp)
+			}
+		}
+		if len(m) == 0 {
+			delete(c.addrs, dev)
+			continue
+		}
+		out[dev] = len(m)
+	}
+	return out
+}
+
+// IDAddrsMax: threshold of the "ID used by many addresses" alert, 0 = off.
+func (m *Manager) IDAddrsMax() int {
+	var n int
+	if _, err := fmt.Sscanf(m.St.Setting("id_addrs_max", ""), "%d", &n); err == nil && n >= 0 && n <= IDAddrsLimit {
+		return n
+	}
+	return DefaultIDAddrsMax
+}
+
+// ErrIDAddrs: threshold out of range.
+var ErrIDAddrs = errors.New("the threshold must be between 0 (off) and 100")
+
+func (m *Manager) SetIDAddrsMax(n int) error {
+	if n < 0 || n > IDAddrsLimit {
+		return ErrIDAddrs
+	}
+	return m.St.SetSetting("id_addrs_max", strconv.Itoa(n))
+}
+
+// CheckIDs alerts when the same device comes from at least IDAddrsMax
+// different addresses in 24 hours: usually it means its personal
+// address (ID) has ended up with others. At most one alert a day per
+// device. Returns the texts sent.
+func (m *Manager) CheckIDs(ctx context.Context) []string {
+	max := m.IDAddrsMax()
+	if max == 0 {
+		return nil
+	}
+	now := m.Now()
+	var texts []string
+	for dev, n := range m.Clients.IDAddrs(now) {
+		if n < max {
+			continue
+		}
+		m.mu.Lock()
+		last, done := m.idAlert[dev]
+		if !done || now.Sub(last) >= 24*time.Hour {
+			m.idAlert[dev] = now
+		}
+		m.mu.Unlock()
+		if done && now.Sub(last) < 24*time.Hour {
+			continue
+		}
+		name := fmt.Sprintf("n. %d", dev)
+		if d, ok := m.St.Device(dev); ok {
+			name = d.Name
+		}
+		text := fmt.Sprintf("⚠️ The device «%s» came from %d different addresses in the last 24 hours (threshold %d). For a phone on the move this can be normal; otherwise its personal address (ID) may have ended up with others: create a new one in Devices.", name, n, max)
+		// privacy: no device in the log, the name goes only into the alert
+		log.Printf("devices: one ID from %d different addresses in 24 hours", n)
+		if m.Send != nil {
+			if err := m.Send(ctx, notify.SharedID, text); err != nil {
+				log.Printf("devices: alert not sent: %v", err)
+			}
+		}
+		texts = append(texts, text)
+	}
+	m.mu.Lock()
+	for dev, t := range m.idAlert {
+		if now.Sub(t) > 48*time.Hour {
+			delete(m.idAlert, dev)
+		}
+	}
+	m.mu.Unlock()
+	return texts
+}

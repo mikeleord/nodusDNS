@@ -1,0 +1,11 @@
+[Unit]
+Description=nodusDNS: reloads the Recursor when forwarders and zones change
+
+# A single file: if there is also a file here that usually does not exist (it was "restart"),
+# systemd loses almost all the changes made to the others with a rename.
+# So whoever writes "restart" also rewrites "reload".
+[Path]
+PathChanged=/var/lib/nodusdns/recursor/reload
+
+[Install]
+WantedBy=multi-user.target

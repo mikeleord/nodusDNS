@@ -1,0 +1,50 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Settings`}}</h1>
+<p class="lead">{{t `How the DNS can be used, on which ports, and the proxies in front or on the way out.`}}</p>
+{{template "settabs" $}}
+{{with .Form}}<section class="panel">
+<header><h2>{{t `Protocols and ports`}} {{help "settings#protocols"}}</h2><p>{{t `Turn off the ones you don't use`}}</p></header>
+{{with .Status}}<p class="banner err" style="margin:0 0 8px">{{t .}}</p>{{end}}
+{{if not $.Data.HasCert}}<p class="banner" style="margin:0 0 8px">{{t `There is no valid certificate: DoT, DoH3 and DoQ stay off until there is one.`}} <a href="/settings/certificates">{{t `Certificates`}}</a></p>{{end}}
+<form method="post" action="/settings/listen" data-confirm="{{t `dnsdist will restart: for a few seconds the DNS will not answer. If you change the panel ports, you will then have to open it on the new port. Without confirmation within 3 minutes I go back to the previous ports. Continue?`}}">
+<div class="scroll"><table class="stack">
+<thead><tr><th style="width:56px">{{t `Active`}}</th><th>{{t `Service`}}</th><th>{{t `Port`}}</th><th></th></tr></thead><tbody>
+<tr><td data-l="{{t `Active`}}"><span class="badge green">{{t `always`}}</span></td><td data-l="{{t `Service`}}"><b>{{t `Classic DNS`}}</b><span class="sub">{{t `Unencrypted, for routers and devices. Standard port 53.`}}</span></td>
+<td data-l="{{t `Port`}}"><input type="number" name="dns" value="{{.Now.DNS}}" min="1" max="65535" style="width:6em" required aria-label="{{t `Classic DNS`}}"></td><td class="small muted">UDP, TCP</td></tr>
+{{range .Rows}}<tr><td data-l="{{t `Active`}}"><label class="switch"><input type="checkbox" name="on_{{.ID}}" value="1"{{if .On}} checked{{end}} aria-label="{{.Name}}"><span></span></label></td>
+<td data-l="{{t `Service`}}"><b>{{.Name}}</b><span class="sub">{{t .Note}}</span></td>
+<td data-l="{{t `Port`}}">{{if eq .ID "doh"}}<span class="muted">{{t `same as the HTTPS panel`}}</span>{{else}}<input type="number" name="{{.ID}}" value="{{.Port}}" min="1" max="65535" style="width:6em" required aria-label="{{.Name}}">{{end}}</td><td class="small muted">{{.Net}}</td></tr>
+{{end}}<tr><td data-l="{{t `Active`}}"><span class="badge green">{{t `always`}}</span></td><td data-l="{{t `Service`}}"><b>{{t `HTTPS panel`}}</b></td><td data-l="{{t `Port`}}"><input type="number" name="https" value="{{.Now.HTTPS}}" min="1" max="65535" style="width:6em" required aria-label="{{t `HTTPS panel`}}"></td><td class="small muted">TCP</td></tr>
+<tr><td data-l="{{t `Active`}}"><span class="badge green">{{t `always`}}</span></td><td data-l="{{t `Service`}}"><b>{{t `HTTP panel`}}</b></td><td data-l="{{t `Port`}}"><input type="number" name="http" value="{{.Now.HTTP}}" min="1" max="65535" style="width:6em" required aria-label="{{t `HTTP panel`}}"></td><td class="small muted">TCP</td></tr>
+</tbody></table></div>
+<div class="recform" style="margin-top:8px"><label class="f-value"><span>{{t `DNS addresses (empty = all)`}}</span><input type="text" name="addrs" value="{{.Addrs}}" placeholder="{{range $i, $ip := .IPs}}{{if $i}} {{end}}{{$ip}}{{end}}"></label>
+<span class="f-btn"><button>{{t `Apply`}}</button></span></div></form>
+<p class="small muted" style="margin:6px 0 0">{{t `Before applying I check that the ports are free. If dnsdist or the panel do not answer on the new ports, I go back to the previous ones by myself. Devices using a protocol you turn off have no DNS until you change it on them.`}}</p>
+<details style="margin-top:8px"><summary class="small">{{t `Where it listens now`}}</summary>
+<div class="scroll"><table>
+<thead><tr><th>{{t `Service`}}</th><th>{{t `Address`}}</th><th>{{t `Protocol`}}</th><th></th></tr></thead>
+{{range $.Data.Listen}}<tr><td>{{t .What}}</td><td><code>{{.Addr}}</code></td><td>{{.Proto}}</td><td class="small muted">{{if .Off}}<span class="badge">{{t `off`}}</span> {{end}}{{if .Note}}{{t .Note}}{{end}}</td></tr>
+{{end}}</table></div></details>
+</section>{{end}}
+
+<section class="panel" id="proxy">
+<header><h2>{{t `Proxies in front of nodusDNS`}} {{help "settings#reverse-proxies-for-panel-and-doh"}}</h2><p>{{t `Only if you use one`}} · <a href="/manual/settings#protocols">{{t `Manual`}}</a></p></header>
+<p class="small muted" style="margin:0 0 8px">{{t `With a proxy in front, all devices seem to come from its address. List here the proxies you trust: nodusDNS believes them, and only them, when they give the real address of the device.`}}</p>
+<form method="post" action="/settings/protocols/proxy">
+<div class="cols">
+<label class="small"><b>{{t `Reverse proxies for panel and DoH`}}</b><textarea name="http" rows="2" style="width:100%;margin-top:4px;min-height:0" spellcheck="false" placeholder="{{t `e.g. 10.0.0.5`}}">{{.ProxyHTTP}}</textarea>
+<span class="sub">{{t `nginx, Caddy, Traefik… (X-Forwarded-For). 127.0.0.1 is fine too.`}}</span></label>
+<label class="small"><b>{{t `Proxies with PROXY protocol`}}</b><textarea name="tcp" rows="2" style="width:100%;margin-top:4px;min-height:0" spellcheck="false" placeholder="{{t `e.g. 10.0.0.5`}}">{{.ProxyTCP}}</textarea>
+<span class="sub">{{t `HAProxy or load balancers for DNS, DoT, DNSCrypt and the panel. From these addresses the DNS accepts only requests with the PROXY protocol.`}}</span></label>
+</div>
+<button style="margin-top:8px">{{t `Save`}}</button></form>
+</section>
+
+<section class="panel" id="outbound">
+<header><h2>{{t `Outgoing proxy`}} {{help "settings#outgoing-proxy"}}</h2></header>
+<form method="post" action="/settings/protocols/outbound" class="recform">
+<label class="f-value"><span>{{t `Address (empty = no proxy)`}}</span><input type="text" name="proxy" value="{{.Out}}" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="{{t `e.g. http://user:password@10.0.0.5:3128 or socks5://10.0.0.5:1080`}}"></label>
+<span class="f-btn"><button>{{t `Test and save`}}</button></span></form>
+<p class="small muted" style="margin:6px 0 0">{{t `For networks that reach the Internet only through a proxy. Used to download lists and for certificates; DNS requests never go through it.`}}</p>
+</section>
+{{end}}{{end}}

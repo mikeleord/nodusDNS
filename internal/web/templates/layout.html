@@ -1,0 +1,57 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="{{.Lang}}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .Test}}[{{t `TEST INSTANCE`}}] {{end}}{{.Product}} {{.Edition}} · {{t .Title}}</title>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="/static/favicon.ico" sizes="16x16 32x32 48x48">
+</head><body{{if .Test}} class="labeled"{{end}}{{with .JST}} data-t="{{.}}"{{end}}>
+{{if .Test}}<div class="test-instance" role="note">{{t `TEST INSTANCE`}}</div>{{end}}
+<div class="topbar">{{template "logo"}} {{.Product}} <span class="ed ed-{{.EdID}}">{{.Edition}}</span>{{if .User.Username}}<a href="/manual" aria-label="{{t `Manual`}}"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.6-4.7-2-8-2v14c3.3 0 6 .4 8 2 2-1.6 4.7-2 8-2V4c-3.3 0-6 .4-8 2zM12 6v14"/></svg></a><a href="/account" aria-label="{{t `Your account`}}"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"/></svg></a>{{end}}</div>
+<div class="app">
+<aside class="side">
+<div class="brand">{{template "logo"}} {{.Product}}</div>
+<div class="ed ed-{{.EdID}}" title="{{t `Edition of this binary`}}">{{.Edition}}</div>
+<nav class="nav">
+<a href="/" class="{{if eq .Page "stats"}}on{{end}}"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>{{t `Dashboard`}}</a>
+<a href="/blocklist" class="{{if eq .Page "blocklist"}}on{{end}}"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>{{t `Blocklist`}}</a>
+<a href="/services" class="{{if eq .Page "services"}}on{{end}}"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="m14 14 7 7M21 14l-7 7"/></svg>{{t `Services`}}</a>
+{{if .Admin}}<a href="/resolution" class="{{if eq .Page "resolution"}}on{{end}}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>{{t `Resolution`}}</a>{{end}}
+<a href="{{if .Admin}}/devices{{else}}/settings/devices{{end}}" class="{{if eq .Page "devices"}}on{{end}}"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="10" rx="2"/><path d="M6 19h6"/><rect x="16" y="9" width="6" height="11" rx="1.5"/></svg>{{t `Devices`}}</a>
+<a href="/settings" class="{{if eq .Page "settings"}}on{{end}}"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>{{t `Settings`}}</a>
+<a href="/manual" class="nav-man{{if eq .Page "manual"}} on{{end}}"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.6-4.7-2-8-2v14c3.3 0 6 .4 8 2 2-1.6 4.7-2 8-2V4c-3.3 0-6 .4-8 2zM12 6v14"/></svg>{{t `Manual`}}</a>
+</nav>
+{{if .User.Username}}<nav class="nav nav-acc"><a href="/account" class="{{if eq .Page "account"}}on{{end}}"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6"/></svg>{{t `Your account`}}</a></nav>
+<div class="who"><b>{{.User.Username}}</b>{{if not .Admin}} <span class="badge">{{t `read only`}}</span>{{end}}
+<form method="post" action="/logout" class="plain" data-nofetch><button class="ghost small">{{t `Sign out`}}</button></form></div>{{end}}
+<div class="foot">{{if .Admin}}<a href="/settings/security/homeassistant.zip" class="foot-ha" download title="{{t `Home Assistant integration (zip)`}}"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>{{t `Download Home Assistant`}}</a>{{end}}{{if .HistOn}}{{t `Query log on.`}}{{else if .RegOn}}{{t `Temporary log on.`}}{{else}}{{t `No queries recorded.`}}<br>{{t `Totals are saved, without domains.`}}{{end}}<br><span class="ver"{{if .Built}} title="{{t `Built on %s` .Built}}"{{end}}>{{.Product}} {{.Version}}</span></div>
+</aside>
+<main{{if .Refresh}} data-refresh="{{.Refresh}}"{{end}}>
+{{if .Status.Running}}<div class="banner">{{t `Updating filters…`}}</div>{{end}}
+{{if .Status.LastError}}<div class="banner err">{{t `Problems in the last update:`}} {{.Status.LastError}}</div>{{end}}
+{{if and .User.Username (not .Admin)}}<div class="banner">{{t `You can look but not change: filters and settings are changed by the administrator.`}}</div>{{end}}
+{{if .Pending}}<div class="banner err">{{t `New ports on trial: confirm them within %d seconds, otherwise I go back to the previous ones.` .Left}}
+<form method="post" action="/settings/listen/confirm" style="display:inline"><button>{{t `Confirm`}}</button></form>
+<form method="post" action="/settings/listen/cancel" style="display:inline"><button class="ghost">{{t `Go back`}}</button></form></div>{{end}}
+{{if .Paused}}<div class="banner err">{{t `Blocking paused: it resumes by itself in %d minutes.` .Paused}}{{if .Admin}}
+<form method="post" action="/pause" style="display:inline"><input type="hidden" name="min" value="0"><input type="hidden" name="from" value="{{.Page}}"><button>{{t `Resume now`}}</button></form>{{end}}</div>{{end}}
+{{if .RegOn}}<div class="banner">{{t `Temporary request log on: it turns off in %d minutes.` .RegLeft}}{{if and .Admin (ne .Tab "querylog")}} <a href="/resolution/query-log{{if .HistOn}}?temporary=1{{end}}">{{t `Open the log`}}</a>{{end}}</div>{{end}}
+{{if and .HistOn .User.Username (not (eq .Tab "queryhistory" "querydomain"))}}<div class="banner">{{t `Query log on: the requests of the network are saved on this server.`}}{{if .Admin}} <a href="/resolution/query-log">{{t `Open the log`}}</a>{{end}}</div>{{end}}
+{{with .Silent}}<div class="banner err">{{t `No DNS requests for too many hours:`}} {{range $i, $n := .}}{{if $i}}, {{end}}<b>{{$n}}</b>{{end}} · <a href="/settings/watched">{{t `Watched devices`}}</a></div>{{end}}
+{{template "content" .}}
+<p class="statusbar">{{num .Status.BlockKeys}} {{t `domains in blocklists ·`}} {{.Status.AllowKeys}} {{t `exceptions · downloaded lists`}} {{ago .Status.LastUpdate}}<span class="ver-m"> · {{.Product}} {{.Version}}</span></p>
+</main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/static/app.js"></script>
+</body></html>{{end}}
+{{define "logo"}}<img src="/static/logo-48.png" width="24" height="24" alt="">{{end}}
+
+{{define "pause"}}{{if and .Admin (not .Paused)}}<section class="panel"><form method="post" action="/pause" class="formrow" style="margin:0"><input type="hidden" name="from" value="{{.Page}}">
+<b>{{t `Pause blocking for`}}</b> {{template "pausemin"}}
+<span class="small muted" tabindex="0" data-tip="{{t `Useful if a site does not work. It applies to the whole network: lists, services, personal blocks and plugins. The profiles' own rules (children, schedules) stay on; pause those from the profile page.`}}">{{t `What stops?`}}</span></form></section>{{end}}{{end}}
+{{define "pausemin"}}<button class="ghost" name="min" value="5">{{t `5 minutes`}}</button><button class="ghost" name="min" value="30">{{t `30 minutes`}}</button><button class="ghost" name="min" value="60">{{t `1 hour`}}</button>{{end}}
+{{define "settabs"}}<nav class="tabs"><a href="/settings"{{if eq .Tab "settings"}} class="on"{{end}}>{{t `General`}}</a>{{if .Admin}}<a href="/settings/security"{{if eq .Tab "security"}} class="on"{{end}}>{{t `Security`}}</a><a href="/settings/protocols"{{if eq .Tab "protocols"}} class="on"{{end}}>{{t `Protocols`}}</a><a href="/settings/certificates"{{if eq .Tab "certificates"}} class="on"{{end}}>{{t `Certificates`}}</a><a href="/settings/backup"{{if eq .Tab "backup"}} class="on"{{end}}>{{t `Backup`}}</a><a href="/settings/alerts"{{if eq .Tab "alerts"}} class="on"{{end}}>{{t `Alerts`}}</a><a href="/settings/users"{{if eq .Tab "users"}} class="on"{{end}}>{{t `Users`}}</a><a href="/settings/plugins"{{if eq .Tab "plugin"}} class="on"{{end}}>{{t `Plugins`}}</a>{{end}}</nav>{{end}}
+{{define "devtabs"}}{{if .Admin}}<nav class="tabs"><a href="/devices"{{if eq .Tab "devicelist" "device"}} class="on"{{end}}>{{t `List#alt`}}</a><a href="/devices/profiles"{{if eq .Tab "profiles" "profile"}} class="on"{{end}}>{{t `Profiles`}}</a><a href="/settings/watched"{{if eq .Tab "watched"}} class="on"{{end}}>{{t `Watched devices`}}</a><a href="/settings/devices"{{if eq .Tab "devices"}} class="on"{{end}}>{{t `How to connect`}}</a></nav>{{end}}{{end}}
+{{define "restabs"}}<nav class="tabs"><a href="/resolution"{{if eq .Tab "resolution"}} class="on"{{end}}>{{t `General`}}</a><a href="/resolution/local-zones"{{if eq .Tab "localzones"}} class="on"{{end}}>{{t `Local zones`}}</a><a href="/resolution/query"{{if eq .Tab "query"}} class="on"{{end}}>{{t `Query`}}</a><a href="/resolution/query-log"{{if eq .Tab "querylog" "queryhistory" "querydomain"}} class="on"{{end}}>{{t `Log`}}</a></nav>{{end}}
+{{define "histoff"}}<div class="formrow"><form method="post" action="/resolution/query-log/off" class="plain" data-confirm="{{t `Turn off the log and delete all the saved requests? It cannot be undone.`}}"><button class="danger" name="wipe" value="1">{{t `Turn off and delete everything`}}</button></form><form method="post" action="/resolution/query-log/off" class="plain"><button class="ghost" name="wipe" value="0">{{t `Turn off and keep until they expire`}}</button></form></div>{{end}}
+{{define "blocktabs"}}<nav class="tabs"><a href="/blocklist"{{if eq .Tab "blocklist"}} class="on"{{end}}>{{t `Lists`}}</a><a href="/blocklist/rules"{{if eq .Tab "rules"}} class="on"{{end}}>{{t `Personal rules`}}</a></nav>{{end}}

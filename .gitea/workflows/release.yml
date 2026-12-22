@@ -1,0 +1,57 @@
+# Automatic release: at every v* tag it builds, tests and publishes the packages.
+#
+# It runs on Gitea Actions (act_runner). The one for GitHub, with a different last
+# step, is .github/workflows/release.yml: a change here usually goes there too.
+# The packages are those of deploy/release.sh: tar.gz amd64 and arm64,
+# binaries and SHA256SUMS.
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  # manual test (Actions › release › Run workflow): everything but the release
+  workflow_dispatch:
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code
+        uses: actions/checkout@v4
+
+      - name: The tag is the install.sh version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          v=$(sed -n 's/^VERSION=//p' install.sh)
+          if [ "$v" != "$GITHUB_REF_NAME" ]; then
+            echo "the tag is $GITHUB_REF_NAME but install.sh says VERSION=$v: fix install.sh or the tag"
+            exit 1
+          fi
+
+      - name: Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          # no cache: with the runner in Docker the cache service cannot be reached and ~9 minutes are lost
+          cache: false
+
+      - name: Checks and tests
+        # the tests with the real dnsdist skip themselves (dnsdist is not there)
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: Packages
+        # without a tag (manual test) the version is test-<commit>
+        run: |
+          v=$GITHUB_REF_NAME
+          case "$GITHUB_REF" in refs/tags/*) ;; *) v=test-$(git rev-parse --short HEAD) ;; esac
+          bash deploy/release.sh "$v"
+
+      - name: Release on Gitea
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: https://gitea.com/actions/gitea-release-action@v1
+        with:
+          files: dist/*
+          prerelease: ${{ contains(github.ref_name, '-') }}

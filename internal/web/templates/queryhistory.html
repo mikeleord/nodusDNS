@@ -1,0 +1,69 @@
+{{define "histrow"}}<tr data-key="{{.Key}}"><td data-l="{{t `Time`}}"><span>{{.When}}{{if .FirstWhen}}<span class="sub">{{t `from`}} {{.FirstWhen}}</span>{{end}}</span></td>
+<td data-l="{{t `Device`}}"><span>{{if .Client}}<b>{{.Client}}</b>{{else if .Gone}}{{t `deleted device`}}{{else}}<span class="muted">{{t `unknown`}}</span>{{end}}{{if .IP.IsValid}}<span class="sub">{{.IP}}</span>{{end}}</span></td>
+<td data-l="{{t `Domain`}}" class="val"><span><a href="/resolution/query-log/domain?name={{.Name}}&amp;device={{.Device}}&amp;why={{.Why}}">{{.Name}}</a> <b class="times"{{if le .N 1}} hidden{{end}}>×{{num .N}}</b></span></td>
+<td data-l="{{t `Type`}}">{{.TypeName}}{{if ne .ClassName `IN`}} <span class="small muted">{{.ClassName}}</span>{{end}}</td>
+<td data-l="{{t `Protocol`}}">{{.Proto}}</td>
+<td data-l="{{t `Result`}}"><span>{{if .Blocked}}<span class="badge red">{{t `blocked#f`}}</span><span class="sub">{{t .WhyName}}</span>{{else if not .RName}}<span class="badge">{{t `no answer`}}</span>{{else}}<span class="badge green">{{t `allowed#f`}}</span>{{if .Local}}<span class="sub">{{t `local answer`}}</span>{{end}}{{end}}</span></td>
+<td data-l="{{t `Answer`}}" class="ans"><span>{{if .RName}}<span{{if and (ne .RCode 0) (not .Blocked)}} class="err"{{end}}>{{.RName}}</span>{{if not .Blocked}} <span class="small muted">{{.Ms}} ms</span>{{end}}{{end}}{{if .Answer}}<span class="sub">{{.Answer}}</span>{{end}}</span></td>
+<td class="n">{{if .Blocked}}<a class="btn ghost small" href="/resolution/query-log/domain?name={{.Name}}&amp;device={{.Device}}&amp;why={{.Why}}">{{t `Unblock#row`}}</a>{{end}}</td></tr>{{end}}
+
+{{define "opts"}}{{range .}}<option value="{{.Value}}"{{if .On}} selected{{end}}>{{if .Name}}{{.Name}}{{else}}{{t `unrecognised devices`}}{{end}}</option>{{end}}{{end}}
+
+{{define "content"}}{{with .Data}}
+<h1>{{t `Resolution`}}</h1>
+<p class="lead">{{t `Every request of the network, to understand why a site or an app does not work.`}}</p>
+{{template "restabs" $}}
+{{if .Err}}<div class="banner err">{{t .Err}}</div>{{end}}
+{{if .Status.LowDisk}}<div class="banner err">{{t `The disk of the server is almost full: new requests are not saved. The log stops below 500 MB of free space and starts again by itself above 700 MB. The requests already saved are still here.`}}</div>{{end}}
+{{if .Status.Full}}<div class="banner err">{{t `The space for the log is full: new requests are not saved. Increase it in the settings below, or delete the log.`}}</div>{{end}}
+{{if .Status.Lost}}<div class="banner err">{{t `Requests not saved since the log was turned on:`}} {{num64 .Status.Lost}}</div>{{end}}
+{{if not .Status.On}}<div class="banner">{{t `The query log is off: these are the requests saved before.`}} <a href="/settings/plugins">{{t `Plugins`}}</a></div>{{end}}
+<section class="panel">
+<header><h2>{{if .Live}}{{t `Live requests`}}{{else}}{{t `Saved requests`}}{{end}} {{help "resolution#query-log"}}</h2>
+<span class="formrow" style="margin:0">{{if .Live}}<button type="button" class="ghost" data-live-pause>{{t `Pause`}}</button>{{end}}{{if .Status.On}}<a class="btn{{if not .Live}} ghost{{end}}" href="{{.SwitchURL}}">{{if .Live}}{{t `Back to the history`}}{{else}}{{t `Watch live`}}{{end}}</a>{{end}}</span></header>
+<form method="get" action="/resolution/query-log" class="recform" style="margin-bottom:8px">
+{{if .Live}}<input type="hidden" name="live" value="1">{{end}}{{if not .Status.On}}<input type="hidden" name="saved" value="1">{{end}}
+<label class="f-value"><span>{{t `Domain, or a part of it (*.example.com = with subdomains)`}}</span><input type="search" name="q" value="{{.Q}}" autocapitalize="off" spellcheck="false"></label>
+<label><span>{{t `Device`}}</span><select name="device"><option value="">{{t `all#dev`}}</option>{{template "opts" .FDev}}</select></label>
+<label><span>{{t `Result`}}</span><select name="result"><option value="">{{t `all`}}</option><option value="blocked"{{if eq .Result `blocked`}} selected{{end}}>{{t `blocked only`}}</option><option value="problems"{{if eq .Result `problems`}} selected{{end}}>{{t `blocked and errors`}}</option><option value="allowed"{{if eq .Result `allowed`}} selected{{end}}>{{t `allowed only`}}</option></select></label>
+<label><span>{{t `Show`}}</span><select name="merge"><option value="">{{t `every request`}}</option><option value="1"{{if .Merge}} selected{{end}}>{{t `merge the repeated ones`}}</option></select></label>
+<span class="f-btn"><button>{{t `Filter`}}</button></span>
+<details class="wide"{{if .More}} open{{end}}><summary class="small">{{t `More filters`}}</summary><div class="recform" style="margin-top:6px">
+<label><span>{{t `Type`}}</span><select name="type"><option value="">{{t `all`}}</option>{{template "opts" .FType}}</select></label>
+<label><span>{{t `Class`}}</span><select name="class"><option value="">{{t `all`}}</option>{{template "opts" .FClass}}</select></label>
+<label><span>{{t `Protocol`}}</span><select name="proto"><option value="">{{t `all`}}</option>{{template "opts" .FProto}}</select></label>
+<label><span>{{t `Answer code`}}</span><select name="rcode"><option value="">{{t `all`}}</option>{{template "opts" .FRCode}}</select></label>
+<label><span>{{t `IP address (if saved)`}}</span><input type="text" name="ip" value="{{.IP}}" size="16" spellcheck="false"></label>
+{{if not .Live}}<label><span>{{t `From`}}</span><input type="datetime-local" name="from" value="{{.From}}"></label>
+<label><span>{{t `To`}}</span><input type="datetime-local" name="to" value="{{.To}}"></label>
+<label><span>{{t `Rows per page`}}</span><select name="size">{{template "opts" .FSize}}</select></label>{{end}}
+</div></details></form>
+{{if .Day}}<p class="small muted">{{t `Repeated requests are merged one day at a time, the most repeated first.`}} <a href="{{.PrevDay}}">‹ {{.PrevName}}</a> · <b>{{.Day}}</b>{{if .NextDay}} · <a href="{{.NextDay}}">{{.NextName}} ›</a>{{end}}</p>{{end}}
+{{if .Live}}<p class="small muted" data-live="{{.LiveURL}}"{{if .Merge}} data-merge{{end}}>{{t `Connecting…`}}</p>{{end}}
+{{if or .Live .Rows}}<div class="scroll"><table class="stack hist"><thead><tr><th>{{t `Time`}}</th><th>{{t `Device`}}</th><th>{{t `Domain`}}</th><th>{{t `Type`}}</th><th>{{t `Protocol`}}</th><th>{{t `Result`}}</th><th>{{t `Answer`}}</th><th></th></tr></thead><tbody>
+{{range .Rows}}{{template "histrow" .}}{{end}}</tbody></table></div>
+{{else}}<p class="empty-note">{{t `No requests match this filter.`}}</p>{{end}}
+{{if not .Live}}<p class="formrow">{{if .Newest}}<a class="btn ghost" href="{{.Newest}}">{{t `First page`}}</a>{{end}}{{if .Older}}<a class="btn ghost" href="{{.Older}}">{{t `Next page`}}</a>{{end}}
+<span class="small muted">{{t `Export all the rows of this filter:`}}</span> <a class="btn ghost" href="{{.CSV}}" download>CSV</a><a class="btn ghost" href="{{.JSON}}" download>JSON</a></p>{{end}}
+</section>
+
+<section class="panel">
+<header><h2>{{t `Settings`}}</h2><p>{{t `days saved:`}} {{.Status.Days}} · {{.Space}}</p></header>
+<details><summary>{{t `What to save and for how long`}}</summary>
+<form method="post" action="/resolution/query-log/settings">
+<p class="recform"><label><span>{{t `Keep for`}}</span><select name="days">{{$d := .Conf.Days}}{{range .Days}}<option value="{{.}}"{{if eq . $d}} selected{{end}}>{{if eq . 1}}{{t `1 day`}}{{else}}{{t `%d days` .}}{{end}}</option>{{end}}</select></label>
+<label><span>{{t `Maximum space (MB)`}}</span><input type="number" name="mb" min="50" max="100000" value="{{.Conf.MaxMB}}" required></label></p>
+<p class="small muted">{{t `Today is added to the days chosen. When the space is full the oldest day is deleted.`}}</p>
+<p><label><input type="checkbox" name="problems" value="1"{{if .Conf.Problems}} checked{{end}}> {{t `Save only blocked requests and errors`}}</label><br>
+<label><input type="checkbox" name="answers" value="1"{{if .Conf.Answers}} checked{{end}}> {{t `Save the answers (A, AAAA and CNAME)`}}</label><br>
+<label><input type="checkbox" name="ip" value="1"{{if .Conf.SaveIP}} checked{{end}}> {{t `Save the IP address too`}}</label></p>
+<p><b>{{t `Devices to record`}}</b><br>
+<label><input type="radio" name="who" value="all"{{if eq .Who `all`}} checked{{end}}> {{t `all#dev`}}</label>
+<label><input type="radio" name="who" value="only"{{if eq .Who `only`}} checked{{end}}> {{t `only those ticked`}}</label>
+<label><input type="radio" name="who" value="skip"{{if eq .Who `skip`}} checked{{end}}> {{t `all except those ticked`}}</label></p>
+<p class="devs">{{range .Devices}}<label><input type="checkbox" name="dev" value="{{.Value}}"{{if .On}} checked{{end}}> {{if .Name}}{{.Name}}{{else}}{{t `unrecognised devices`}}{{end}}</label> {{end}}</p>
+<button>{{t `Save`}}</button></form></details>
+<p class="small muted">{{t `It shows who asked for what: tell the people on your network. Only administrators can see it. The log stays on this server: it is not in the backups or in the API.`}}</p>
+{{if .Status.On}}{{template "histoff" .}}{{else}}<form method="post" action="/resolution/query-log/delete" class="plain" data-confirm="{{t `Delete all the saved requests? It cannot be undone.`}}"><button class="danger">{{t `Delete the saved requests`}}</button></form>{{end}}
+</section>
+{{end}}{{end}}

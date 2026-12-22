@@ -1,0 +1,20 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Services`}} {{help "services#blocking-a-service"}}</h1>
+<p class="lead">{{if .Count}}{{.Count}} {{t `services blocked on the whole network.`}}{{else}}{{t `No services blocked.`}}{{end}} {{t `Tick the ones to block and save; list from the AdGuard registry, updated every 24 hours.`}}</p>
+<section class="panel">
+<header><h2>{{t `Safe search`}} {{help "services#safe-search"}}</h2><p>{{t `Hides adult content in results, on the whole network`}}</p></header>
+<div class="rows">{{range .Safe}}<div class="row"><span><b>{{.Name}}</b><span class="sub">{{t .Descr}}</span></span>
+<form method="post" action="/services/safe-search"><input type="hidden" name="id" value="{{.ID}}">{{$m := .Mode}}
+<select name="mode" data-autosubmit aria-label="{{t `Safe search %s` .Name}}"><option value="" {{if eq $m ""}}selected{{end}}>{{t `off#f`}}</option>{{range .Modes}}<option value="{{.ID}}" {{if eq .ID $m}}selected{{end}}>{{.Name}}</option>{{end}}</select></form></div>{{end}}</div>
+<p class="small muted" style="margin:6px 0 0">{{t `It works because browsers ask nodusDNS for DNS: keep the anti-bypass protection on in Settings › Security.`}}</p>
+</section>
+{{if not .Groups}}<div class="banner err">{{t `Service list not downloaded yet: try again shortly.`}}</div>{{end}}
+<form method="post" action="/services">
+{{range .Groups}}<section class="panel svc-group">
+<header><h2>{{t .Name}}</h2>{{if .On}}<span class="badge red">{{.On}} {{t `blocked#pl`}}</span>{{end}}</header>
+<div class="svc-grid">
+{{range .Services}}<label class="svc">{{if .Icon}}<img src="{{.Icon}}" alt="" loading="lazy">{{end}}<span class="nm">{{.Name}}</span><input type="checkbox" name="svc" value="{{.ID}}" {{if .On}}checked{{end}}></label>{{end}}
+</div></section>{{end}}
+<div style="position:sticky;bottom:16px;display:flex;justify-content:flex-end"><button>{{t `Save services`}}</button></div>
+</form>
+{{end}}{{end}}

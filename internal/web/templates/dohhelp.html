@@ -1,0 +1,30 @@
+{{define "dohhelp"}}<!DOCTYPE html>
+<html lang="{{.Lang}}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{t `DNS address`}}</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0b1220);--card:light-dark(#fff,#111b2e);--line:light-dark(#dfe4ee,#22304a);--ink:light-dark(#0d1b33,#e6ecf7);--muted:light-dark(#5a6780,#93a1bb);--blue:light-dark(#0b3c8c,#5b8fe6)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{width:100%;max-width:520px;background:var(--card);border:1px solid var(--line);border-top:5px solid #0b3c8c;border-radius:14px;padding:28px}
+svg{width:44px;height:44px}
+h1{font-size:26px;line-height:1.15;margin:12px 0 6px}
+code{display:block;font:600 15px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;padding:10px 12px;margin:0 0 14px;border:1px solid var(--line);border-radius:8px;user-select:all}
+p{margin:0 0 10px;overflow-wrap:anywhere}
+ul{margin:0 0 14px;padding-left:20px}
+h2{font-size:14px;margin:16px 0 4px;color:var(--muted)}
+a{color:var(--blue)}
+footer{margin-top:20px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+</style></head><body><main>
+<h1>{{t `A DNS server answers here`}}</h1>
+<p>{{t `This is not a website to open: it is a DNS-over-HTTPS (DoH) address. Copy it into the DNS settings of your device or browser.`}}</p>
+<code>{{.URL}}</code>
+<ul>
+<li><b>{{t `Firefox`}}</b>: {{t `Settings › Privacy & Security › DNS over HTTPS › Custom.`}}</li>
+<li><b>{{t `Chrome, Edge, Brave`}}</b>: {{t `Settings › Privacy and security › Security › Use secure DNS › Custom.`}}</li>
+<li><b>{{t `Windows 11`}}</b>: {{t `Settings › Network & internet › network properties › DNS server assignment › DNS over HTTPS, manual template.`}}</li>
+<li><b>{{t `iPhone, iPad and Mac`}}</b>: {{t `you need a profile: ask whoever runs this DNS.`}}</li>
+</ul>
+<footer>{{t `If you opened this page, the server can be reached. It may still answer only to allowed devices.`}}</footer>
+</main></body></html>{{end}}

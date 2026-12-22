@@ -1,0 +1,8 @@
+[Unit]
+Description=nodusDNS: starts the forwarders when there is a DoQ forwarder
+
+[Path]
+PathExists=/var/lib/nodusdns/recursor/forwarder.json
+
+[Install]
+WantedBy=multi-user.target

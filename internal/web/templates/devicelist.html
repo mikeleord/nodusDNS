@@ -1,0 +1,43 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Devices`}}</h1>
+<p class="lead">{{t `Every device has its own DoH, DoT and DoQ addresses: nodusDNS recognises it even if its IP changes and applies its label and profile.`}}</p>
+{{template "devtabs" $}}
+{{if and .Devices (eq .Crypt "0")}}<div class="banner">{{t `IDs do not work away from home yet: encrypted DNS is closed to outside networks.`}}
+<form method="post" action="/settings/encrypted-open" style="display:inline"><input type="hidden" name="mode" value="2"><input type="hidden" name="from" value="devices"><button class="ghost small">{{t `Open only to devices with an ID`}}</button></form></div>{{end}}
+<section class="panel">
+<header><h2>{{t `List#alt`}} {{help "devices#list-and-ids"}}</h2><p>{{t `the last query is kept in memory only`}}</p></header>
+{{if .Devices}}<div class="scroll"><table class="stack"><thead><tr><th style="width:52px">{{t `Active`}}</th><th>{{t `Name`}}</th><th>{{t `Label`}}</th><th>{{t `Profile`}}</th><th>{{t `Last request`}}</th><th></th></tr></thead><tbody>
+{{range .Devices}}<tr{{if not .Enabled}} class="off"{{end}}>
+<td data-l="{{t `Active`}}"><form method="post" action="/devices/d/{{.ID}}/toggle"><input type="hidden" name="on" value="{{if .Enabled}}0{{else}}1{{end}}"><label class="switch"><input type="checkbox" {{if .Enabled}}checked{{end}} data-autosubmit aria-label="{{t `Active`}} {{.Name}}"><span></span></label></form></td>
+<td data-l="{{t `Name`}}"><a href="/devices/d/{{.ID}}"><b>{{.Name}}</b></a></td>
+<td data-l="{{t `Label`}}">{{if .LabelName}}<span class="badge">{{t .LabelName}}</span>{{else}}<span class="muted">{{t `by network`}}</span>{{end}}</td>
+<td data-l="{{t `Profile`}}">{{if .ProfileName}}{{.ProfileName}}{{else}}<span class="muted">{{t `network rules`}}</span>{{end}}</td>
+<td data-l="{{t `Last request`}}">{{if .Seen.IsZero}}<span class="muted">{{t `none since startup`}}</span>{{else}}<span>{{ago .Seen}}{{if .From.IsValid}}<span class="sub">{{.From}}</span>{{end}}</span>{{end}}</td>
+<td class="n"><a class="btn ghost" href="/devices/d/{{.ID}}">{{t `Addresses and rules`}}</a></td></tr>{{end}}
+</tbody></table></div>
+{{else}}<p class="empty-note">{{t `No devices. Start with the router: a single ID covers the whole home.`}}</p>{{end}}
+</section>
+<section class="panel">
+<header><h2>{{t `Detected devices`}} {{help "devices#detected-devices"}}</h2><p>{{t `used the DNS in the last 24 hours and not yet listed · in memory only`}}</p></header>
+{{if .Detected}}<div class="scroll"><table class="stack"><thead><tr><th>{{t `IP address`}}</th><th>{{t `Name`}}</th><th>{{t `MAC`}}</th><th>{{t `Last request`}}</th><th></th></tr></thead><tbody>
+{{range .Detected}}<tr><td data-l="{{t `IP address`}}"{{with .Others}} title="{{range .}}{{.}} {{end}}"{{end}}><code>{{.IP}}</code></td>
+<td data-l="{{t `Name`}}">{{if .Name}}{{.Name}}{{else}}<span class="muted">—</span>{{end}}</td>
+<td data-l="{{t `MAC`}}">{{if .MAC}}<span><code>{{.MAC}}</code>{{if .Private}} <span class="badge">{{t `private`}}</span>{{end}}</span>{{else}}<span class="muted">{{t `other network`}}</span>{{end}}</td>
+<td data-l="{{t `Last request`}}">{{ago .Last}}</td>
+<td class="n"><button type="button" class="ghost" data-pick data-name="{{.Name}}" data-mac="{{.MAC}}" data-ip="{{if not .MAC}}{{.IP}}{{end}}">{{t `Add`}}</button></td></tr>{{end}}</tbody></table></div>
+{{else if .ListOn}}<p class="empty-note">{{t `None: a device appears here as soon as it makes a request.`}}</p>
+{{else}}<p class="empty-note">{{t `List turned off: turn it on in Settings › Security, Unknown clients.`}}</p>{{end}}
+<p class="small muted" style="margin:6px 0 0">{{t `Not sure which one it is? Open a website on the device and refresh this page: it moves to the top. "Other network" = behind a router or on the Internet, the MAC is not visible from there. "Private" = made-up MAC: by the phone for that Wi-Fi network, or by a virtual machine.`}}</p>
+</section>
+<section class="panel">
+<header><h2>{{t `Add a device`}} {{help "devices#list-and-ids"}}</h2></header>
+<form method="post" action="/devices/add" class="recform" id="devform">
+<label><span>{{t `Name`}}</span><input name="name" required maxlength="64" size="18" placeholder="{{t `e.g. Home MikroTik`}}"></label>
+<label><span>{{t `Label`}}</span><select name="label">{{range .Labels}}<option value="{{.ID}}">{{if .Builtin}}{{t .Name}}{{else}}{{.Name}}{{end}}</option>{{end}}<option value="0">{{t `by network`}}</option></select></label>
+<label><span>{{t `Profile`}}</span><select name="profile"><option value="0">{{t `network rules`}}</option>{{range .Profiles}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label>
+<label><span>{{t `MAC (optional)`}}</span><input name="mac" size="18" placeholder="{{t `e.g. a4:83:e7:12:34:56`}}" autocapitalize="off"></label>
+<label><span>{{t `IP or network (optional)`}}</span><input name="nets" size="18" placeholder="{{t `e.g. 192.168.1.50`}}" autocapitalize="off"></label>
+<span class="f-btn"><button>{{t `Add`}}</button></span></form>
+<p class="small muted" style="margin:6px 0 0"><b>{{t `Label`}}</b>: {{t `what it sees of the local zones.`}} <b>{{t `Profile`}}</b>: {{t `what is blocked and when.`}} <b>{{t `MAC or IP`}}</b>: {{t `Needed only if it uses classic DNS (port 53), for example the one handed out by the router: with DoH, DoT or DoQ addresses the ID is enough. The MAC is better than the IP because it does not change; it works only if nodusDNS is on the same local network. With an IP, reserve it in the router. On phones, keep the private Wi-Fi address fixed for your home network.`}}</p>
+</section>
+{{end}}{{end}}

@@ -1,0 +1,26 @@
+# TEMPLATE of the test config: test/instance.sh replaces @D@ (folder
+# of the edition) and the @...@ ports, and writes @D@/config.yaml.
+protobuf_listen: 127.0.0.1:@PB@
+web_listen: 127.0.0.1:@HTTP@
+web_tls_listen: 127.0.0.1:@HTTPS@
+blocked_tag: blocked
+max_domains: 20000
+top_n: 25
+data_dir: @D@
+update_hours: 24
+recursor_conf: @D@/rec/recursor.yml
+tls_cert: @D@/tls/fullchain.pem
+dns_addr: 127.0.0.1
+recursor_addr: 127.0.0.1:@REC@
+forwarder_port: 5410
+doh_out: 127.0.0.1:@OUT@
+filter_addr: 127.0.0.1:@DNS@
+# DoH from the test page: https://127.0.0.1:@HTTPS@/dns-query -> dnsdist 127.0.0.1:@DOHB@
+doh_backend: 127.0.0.1:@DOHB@
+doq_port: @DOT@
+doh3_port: @DOH@
+# list of blocks written by dnsdist
+dnsdist_run: @D@/run
+
+# Yellow «TEST INSTANCE» stripe at the top of every page.
+test_instance: true

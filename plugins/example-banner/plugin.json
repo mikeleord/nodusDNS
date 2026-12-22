@@ -1,0 +1,9 @@
+{
+  "id": "example-banner",
+  "name": "Example: message in the panel",
+  "version": "1.0",
+  "description": "Example community plugin: on the chosen days it shows a message on the login page and on the dashboard.",
+  "author": "nodusDNS (example)",
+  "permissions": ["banner"],
+  "config": {"message": "Hello from a WASM plugin!", "from": "01-01", "to": "12-31"}
+}

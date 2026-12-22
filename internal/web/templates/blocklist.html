@@ -1,0 +1,55 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Blocklist`}} {{help "blocklist"}}</h1>
+<p class="lead">{{t `Every listed domain also blocks its subdomains. Changes are active within 30 seconds.`}}</p>
+{{template "blocktabs" $}}
+{{template "pause" $}}
+<section class="panel">
+<header><h2>{{t `Is this domain blocked?`}} {{help "blocklist#is-this-domain-blocked"}}</h2></header>
+<form method="get" action="/blocklist" class="formrow" style="margin-top:0">
+<input type="text" id="check" name="check" placeholder="{{t `e.g. www.youtube.com`}}" size="34" value="{{if .Check}}{{.Check.Domain}}{{end}}" autocapitalize="off" spellcheck="false">
+<button>{{t `Check`}}</button></form>
+{{with .Check}}<div class="check-result">
+{{if not .Valid}}<span class="err">«{{.Domain}}{{t `» is not a valid domain.`}}</span>
+{{else if .Blocked}}<span class="badge red">{{t `Blocked`}}</span> <b>{{.Domain}}</b> {{t `is blocked by:`}}<ul>{{range .Reasons}}<li>{{.}}</li>{{end}}</ul>
+{{else if .AllowBy}}<span class="badge green">{{t `Allowed`}}</span> <b>{{.Domain}}</b> {{t `passes thanks to the exception`}} <b>{{.AllowBy}}</b>{{if .Reasons}}{{t `, although it would be blocked by:`}} {{range $i, $r := .Reasons}}{{if $i}}, {{end}}{{$r}}{{end}}{{end}}.
+{{else}}<span class="badge green">{{t `Free`}}</span> <b>{{.Domain}}</b> {{t `is not blocked.`}}{{end}}
+</div>{{end}}
+</section>
+
+{{if $.Admin}}<p class="small muted" style="margin:0 0 14px">{{t `Anti-bypass protection`}}: <b>{{if .AntiBypass}}{{t `on#f`}}{{else}}{{t `off#f`}}{{end}}</b> · <a href="/settings/security#anti-bypass">{{t `Security`}}</a><br>
+{{t `Answer for blocked domains`}}: <b>{{if eq .Mode "page"}}{{t `Block page`}}{{else if eq .Mode "nxdomain"}}NXDOMAIN{{else}}0.0.0.0{{end}}</b> · <a href="/settings">{{t `Settings`}}</a></p>{{end}}
+
+<section class="panel">
+<header><h2>{{t `Lists`}} {{help "blocklist#lists"}}</h2>
+<form method="post" action="/blocklist/update" class="inline"><button class="ghost">{{t `Download again now`}}</button></form></header>
+{{if .Full}}<p class="err">{{t `Some lists are not active: they exceed the domain limit or the free memory. Turn off lists you do not need or raise the limit.`}}</p>{{end}}
+<div class="scroll"><table class="stack">
+<thead><tr><th style="width:56px">{{t `Turn on`}}</th><th>{{t `List`}}</th><th class="n">{{t `Domains`}}</th><th class="n">{{t `Updated`}}</th><th></th></tr></thead>
+<tbody>{{range .Sources}}<tr>
+<td data-l="{{t `Turn on`}}"><form method="post" action="/blocklist/toggle"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="on" value="{{if .Enabled}}0{{else}}1{{end}}">
+<label class="switch"><input type="checkbox" {{if .Enabled}}checked{{end}} data-autosubmit aria-label="{{.Name}}"><span></span></label></form></td>
+<td data-l="{{t `List`}}"><b>{{t .Name}}</b><span class="sub">{{if .Descr}}{{t .Descr}}{{else}}{{.URL}}{{end}}</span>{{if .Error}}<span class="sub err">{{t .Error}}</span>{{end}}{{if and .Enabled .Skipped}}<span class="sub" data-tip="{{t `Lines that nodusDNS cannot use: browser rules, unknown modifiers, invalid expressions. If there are many, try choosing the format of the list.`}}" tabindex="0">{{t `Lines ignored: %s` (num .Skipped)}}</span>{{end}}</td>
+<td data-l="{{t `Domains`}}" class="n">{{if .Enabled}}{{num .Domains}}{{else}}<span class="muted">—</span>{{end}}</td>
+<td data-l="{{t `Updated`}}" class="n">{{when .UpdatedAt}}</td>
+<td>{{if not .Builtin}}{{$s := .}}<form method="post" action="/blocklist/format" class="inline"><input type="hidden" name="id" value="{{.ID}}"><select name="format" data-autosubmit aria-label="{{t `Format`}}">{{range $.Data.Formats}}<option value="{{.ID}}"{{if eq .ID $s.Format}} selected{{end}}>{{t .Name}}</option>{{end}}</select></form>
+<form method="post" action="/blocklist/delete" class="inline" data-confirm="{{t `Remove list %s?` .Name}}"><input type="hidden" name="id" value="{{.ID}}"><button class="danger icon">{{t `Remove`}}</button></form>{{end}}</td>
+</tr>{{end}}</tbody></table></div>
+<form method="post" action="/blocklist/add" class="formrow">
+<input type="text" id="list-name" name="name" placeholder="{{t `Name (optional)`}}" size="16">
+<input type="url" id="list-url" name="url" placeholder="{{t `https://… list address`}}" size="40" required>
+<select name="format" id="list-format" aria-label="{{t `Format`}}">{{range .Formats}}<option value="{{.ID}}">{{if .ID}}{{t .Name}}{{else}}{{t `Format: automatic`}}{{end}}</option>{{end}}</select>
+<button>{{t `Add list`}}</button>
+</form>
+<p class="small muted" style="margin:6px 0 0">{{t `With the automatic format every line is recognised by itself: it suits almost all lists. Choose “regular expressions” for Pi-hole regex lists, which cannot be recognised automatically.`}}</p>
+<form method="post" action="/blocklist/interval" class="formrow">
+<label for="list-hours">{{t `Download the lists again`}}</label>
+<select id="list-hours" name="hours" data-autosubmit>{{$h := .Hours}}{{range .Intervals}}<option value="{{.}}"{{if eq . $h}} selected{{end}}>{{hours .}}</option>{{end}}</select>
+</form>
+<form method="post" action="/blocklist/limit" class="formrow">
+<label for="list-limit">{{t `Domain limit`}}</label>
+<input type="text" id="list-limit" name="limit" inputmode="numeric" size="12" value="{{if .Limit}}{{.Limit}}{{end}}" placeholder="{{num .LimitAuto}}">
+<button class="ghost">{{t `Save`}}</button>
+</form>
+<p class="small muted" style="margin:6px 0 0">{{t `Protects the server's memory: a list that would exceed the limit is left out. Empty = automatic based on RAM (here %s).` (num .LimitAuto)}}</p>
+</section>
+{{end}}{{end}}

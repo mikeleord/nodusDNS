@@ -1,0 +1,151 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "nodusDNS",
+        "description": "Collega Home Assistant al pannello nodusDNS. Il token si crea in nodusDNS in Impostazioni › Sicurezza › Token API: \"sola lettura\" dà solo i sensori, \"completo\" aggiunge anche interruttori e pulsanti.",
+        "data": {
+          "url": "Indirizzo del pannello",
+          "token": "Token API",
+          "verify_ssl": "Verifica il certificato"
+        },
+        "data_description": {
+          "url": "Per esempio https://dns.esempio.it oppure https://192.168.1.2",
+          "token": "Comincia con nd_. Si vede una volta sola, quando lo crei.",
+          "verify_ssl": "Toglila solo se il pannello usa ancora il certificato provvisorio."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nuovo token nodusDNS",
+        "description": "Il token per {url} non vale più (revocato o sbagliato). Incollane uno nuovo.",
+        "data": {
+          "token": "Token API"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "L'indirizzo non è valido",
+      "invalid_auth": "Il token è sbagliato o revocato",
+      "cannot_connect": "nodusDNS non risponde: controlla l'indirizzo e il certificato"
+    },
+    "abort": {
+      "already_configured": "Questo nodusDNS è già configurato",
+      "reauth_successful": "Token aggiornato"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni nodusDNS",
+        "data": {
+          "scan_interval": "Aggiorna ogni",
+          "pause_minutes": "Durata della pausa dell'interruttore Blocco"
+        },
+        "data_description": {
+          "scan_interval": "Ogni quanto Home Assistant legge i dati di nodusDNS.",
+          "pause_minutes": "Spegnendo l'interruttore Blocco il blocco si sospende per questo tempo, poi si riattiva da solo."
+        }
+      }
+    }
+  },
+  "selector": {
+    "pause_minutes": {
+      "options": {
+        "5": "5 minuti",
+        "30": "30 minuti",
+        "60": "60 minuti"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "health": {
+        "name": "Problemi",
+        "state_attributes": {
+          "failed": {
+            "name": "Controlli non riusciti"
+          },
+          "lists_updating": {
+            "name": "Liste in aggiornamento"
+          }
+        }
+      }
+    },
+    "button": {
+      "refresh_lists": {
+        "name": "Riscarica le liste"
+      }
+    },
+    "sensor": {
+      "queries": {
+        "name": "Richieste",
+        "unit_of_measurement": "richieste"
+      },
+      "blocked": {
+        "name": "Richieste bloccate",
+        "unit_of_measurement": "richieste"
+      },
+      "blocked_pct": {
+        "name": "Quota bloccata"
+      },
+      "blocklist_domains": {
+        "name": "Domini nelle liste",
+        "unit_of_measurement": "domini"
+      },
+      "paused_until": {
+        "name": "In pausa fino a"
+      },
+      "version": {
+        "name": "Versione"
+      }
+    },
+    "switch": {
+      "protection": {
+        "name": "Blocco"
+      },
+      "service": {
+        "name": "Blocca {service}"
+      }
+    }
+  },
+  "services": {
+    "pause": {
+      "name": "Sospendi il blocco",
+      "description": "Sospende il blocco di nodusDNS per qualche minuto. Poi si riattiva da solo.",
+      "fields": {
+        "config_entry_id": {
+          "name": "nodusDNS",
+          "description": "L'istanza nodusDNS da comandare."
+        },
+        "minutes": {
+          "name": "Minuti",
+          "description": "Quanto dura la pausa."
+        }
+      }
+    },
+    "resume": {
+      "name": "Riattiva il blocco",
+      "description": "Toglie la pausa e riattiva il blocco.",
+      "fields": {
+        "config_entry_id": {
+          "name": "nodusDNS",
+          "description": "L'istanza nodusDNS da comandare."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "read_only": {
+      "message": "Il token è in sola lettura: crea in nodusDNS un token \"completo\""
+    },
+    "request_failed": {
+      "message": "nodusDNS non ha accettato la richiesta: {error}"
+    },
+    "unknown_entry": {
+      "message": "Istanza nodusDNS non trovata"
+    },
+    "not_loaded": {
+      "message": "Questa istanza nodusDNS non è caricata"
+    }
+  }
+}

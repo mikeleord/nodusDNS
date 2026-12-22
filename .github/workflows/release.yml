@@ -1,0 +1,69 @@
+# Automatic release on GitHub: at every v* tag it builds, tests and publishes
+# the packages.
+#
+# Same steps as .gitea/workflows/release.yml, only the last one changes. Gitea
+# uses .gitea/workflows when it is there; the "if" of the job keeps this one
+# still anywhere but on github.com.
+# The packages are those of deploy/release.sh: tar.gz amd64 and arm64,
+# binaries and SHA256SUMS.
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write # to create the release, nothing else
+
+jobs:
+  release:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: The tag is the install.sh version
+        run: |
+          v=$(sed -n 's/^VERSION=//p' install.sh)
+          if [ "$v" != "$GITHUB_REF_NAME" ]; then
+            echo "the tag is $GITHUB_REF_NAME but install.sh says VERSION=$v: fix install.sh or the tag"
+            exit 1
+          fi
+
+      - name: Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          # a release is built from scratch
+          cache: false
+
+      - name: Checks and tests
+        # the tests with the real dnsdist skip themselves (dnsdist is not there)
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: Packages
+        run: bash deploy/release.sh "$GITHUB_REF_NAME"
+
+      - name: Release on GitHub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        # a tag with "-" (v0.1.0-beta.1) is a pre-release
+        run: |
+          pre=()
+          case "$GITHUB_REF_NAME" in *-*) pre=(--prerelease) ;; esac
+          {
+            echo "Install (Debian or Ubuntu, amd64 or arm64):"
+            echo
+            echo '```bash'
+            echo "curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_REF_NAME/install.sh | sudo bash"
+            echo '```'
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+            --title "nodusDNS $GITHUB_REF_NAME" --notes-file notes.md "${pre[@]}"

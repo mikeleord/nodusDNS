@@ -1,0 +1,10 @@
+[Unit]
+Description=nodusDNS: installs the certificate for DoT/DoH/DoQ and reloads dnsdist
+After=dnsdist.service
+# no start limit: after 5 changes in 10 seconds systemd would stop for
+# good the .path unit too, and the changes from the panel would no longer arrive
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/nodusdns/tls-reload.sh

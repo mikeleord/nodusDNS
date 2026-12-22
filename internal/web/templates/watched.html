@@ -1,0 +1,50 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Devices`}}</h1>
+<p class="lead">{{t `Alert when a child's or teenager's device makes no DNS requests for too many hours: it may be off or away from home, or someone changed its DNS to get around the filters.`}}</p>
+{{template "devtabs" $}}
+{{if not .Channels}}<div class="banner">{{t `No alert channel active: alerts only appear here and on the dashboard. Turn one on in Settings › Alerts.`}}</div>{{end}}
+<section class="panel">
+<header><h2>{{t `Watched devices`}} {{help "devices#watched-devices"}}</h2><p>{{t `only the time of each device's last request is kept, never what it asked for`}}</p></header>
+{{if .Devices}}<div class="scroll"><table class="stack"><thead><tr><th>{{t `Name`}}</th><th>{{t `Type`}}</th><th>{{t `Recognised by`}}</th><th>{{t `Last request`}}</th><th>{{t `Threshold (hours)`}}</th><th>{{t `Alert`}}</th><th></th></tr></thead><tbody>
+{{range .Devices}}<tr><td data-l="{{t `Name`}}"><b>{{.Name}}</b>{{if and .Enabled .Alerted}} <span class="badge err">{{t `silent`}}</span>{{end}}</td>
+<td data-l="{{t `Type`}}">{{if eq .Kind "teen"}}{{t `Teenager`}}{{else}}{{t `Child`}}{{end}}</td>
+<td data-l="{{t `Recognised by`}}">{{if .Device}}{{if $.Admin}}<a href="/devices/d/{{.Device}}">{{t `ID, MAC or IP`}}</a>{{else}}{{t `ID, MAC or IP`}}{{end}}{{if .Off}} <span class="badge">{{t `off in the list: not watched`}}</span>{{end}}{{else}}<code>{{.IP}}</code>{{end}}</td>
+<td data-l="{{t `Last request`}}">{{if .LastSeen.IsZero}}{{t `never`}}{{else}}{{ago .LastSeen}}{{end}}</td>
+<td data-l="{{t `Threshold (hours)`}}" colspan="2"><form method="post" action="/settings/watched/update" class="plain"><input type="hidden" name="id" value="{{.ID}}">
+<input type="number" name="hours" min="1" max="336" value="{{if .Hours}}{{.Hours}}{{end}}" placeholder="{{.Threshold}}" style="width:5em" aria-label="{{t `Threshold (hours)`}}">
+<label class="switch"><input type="checkbox" name="enabled" value="1" {{if .Enabled}}checked{{end}} data-autosubmit aria-label="{{t `Alert on`}}"><span></span></label>
+<button class="ghost small">{{t `Save`}}</button></form></td>
+<td class="n"><form method="post" action="/settings/watched/delete" class="plain" data-confirm="{{t `Stop watching %s?` .Name}}"><input type="hidden" name="id" value="{{.ID}}"><button class="ghost">{{t `Remove#alt`}}</button></form></td></tr>
+{{end}}</tbody></table></div>
+{{else}}<p class="muted">{{t `No watched devices.`}}</p>{{end}}
+</section>
+
+<section class="panel">
+<header><h2>{{t `Watch a device`}}</h2><p>{{t `choose it from the list: it is recognised by ID, MAC or IP, also away from home if it uses the ID`}}</p></header>
+{{if .List}}<form method="post" action="/settings/watched/add" class="recform">
+<label><span>{{t `Device`}}</span><select name="device" required>{{range .List}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label>
+<label><span>{{t `Type`}}</span><select name="kind"><option value="child">{{t `Child`}}</option><option value="teen">{{t `Teenager`}}</option></select></label>
+<label><span>{{t `Threshold (hours)`}}</span><input type="number" name="hours" min="1" max="336" size="5" placeholder="{{.Hours}}"></label>
+<span class="f-btn"><button>{{t `Add`}}</button></span>
+</form>
+{{else}}<p class="muted">{{t `No other device in the list.`}}{{if $.Admin}} <a href="/devices">{{t `Add a device`}}</a>{{end}}</p>{{end}}
+<details style="margin-top:10px"><summary>{{t `It is not in the list: use only the IP address`}}</summary>
+<p class="small muted">{{t `it needs a fixed address: reserve it in the router (DHCP)`}}</p>
+<form method="post" action="/settings/watched/add" class="recform">
+<label><span>{{t `Name`}}</span><input name="name" required maxlength="64" size="16" placeholder="{{t `e.g. Anna's tablet`}}"></label>
+<label><span>{{t `IP address`}}</span><input name="ip" required size="16" placeholder="{{t `e.g. 192.168.1.50`}}"></label>
+<label><span>{{t `Type`}}</span><select name="kind"><option value="child">{{t `Child`}}</option><option value="teen">{{t `Teenager`}}</option></select></label>
+<label><span>{{t `Threshold (hours)`}}</span><input type="number" name="hours" min="1" max="336" size="5" placeholder="{{.Hours}}"></label>
+<span class="f-btn"><button>{{t `Add`}}</button></span>
+</form></details>
+</section>
+
+<section class="panel">
+<header><h2>{{t `Default threshold`}}</h2><p>{{t `applies to devices without their own threshold`}}</p></header>
+<form method="post" action="/settings/watched/threshold" class="recform">
+<label><span>{{t `Hours without requests`}}</span><input type="number" name="hours" min="1" max="336" value="{{.Hours}}" required size="5"></label>
+<span class="f-btn"><button>{{t `Save`}}</button></span>
+</form>
+<p class="small muted" style="margin:6px 0 0">{{t `The alert is sent once, on the channels in Settings › Alerts; when the device makes requests again a second message arrives. With IPv6 phones change address often: watch the IPv4 address.`}}</p>
+</section>
+{{end}}{{end}}

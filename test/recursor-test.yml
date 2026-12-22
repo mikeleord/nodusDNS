@@ -1,0 +1,22 @@
+# TEMPLATE of the TEST Recursor (without sudo): test/instance.sh writes it in
+# @D@/rec/recursor.yml and starts it with pdns_recursor --config-dir=@D@/rec
+incoming:
+  listen: [127.0.0.1]
+  port: @REC@
+  allow_from: [127.0.0.0/8]
+dnssec:
+  validation: validate
+recursor:
+  socket_dir: @D@/rec
+  forward_zones_file: @D@/recursor/forward.yml
+  lua_config_file: @D@/recursor/nta.lua
+  include_dir: @D@/recursor/inc
+  version_string: disabled
+  server_id: disabled
+recordcache:
+  serve_stale_extensions: 120
+  refresh_on_ttl_perc: 10
+packetcache:
+  servfail_ttl: 5
+outgoing:
+  dot_to_port_853: true

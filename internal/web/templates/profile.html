@@ -1,0 +1,41 @@
+{{define "content"}}{{with .Data}}{{$p := .Profile}}
+<h1>{{$p.Name}}</h1>
+{{template "devtabs" $}}
+{{if eq .State 2}}<div class="banner err">{{t `Everything is blocked by the schedule right now.`}}</div>{{else if eq .State 1}}<div class="banner">{{t `The services chosen for the schedule are blocked right now.`}}</div>{{end}}
+{{if .Paused}}<div class="banner err">{{t `Profile paused: no blocking for another %d minutes.` .Paused}}
+<form method="post" action="/devices/profiles/{{$p.ID}}/pause" style="display:inline"><input type="hidden" name="min" value="0"><button>{{t `Resume now`}}</button></form></div>
+{{else}}<section class="panel"><form method="post" action="/devices/profiles/{{$p.ID}}/pause" class="formrow" style="margin:0"><b>{{t `Pause blocking for`}}</b> {{template "pausemin"}}
+<span class="small muted">{{t `Only for the devices of this profile, schedules included.`}}</span></form></section>{{end}}
+<section class="panel">
+<header><h2>{{t `Schedule`}} {{help "devices#profiles-and-schedule"}}</h2><p>{{t `the time is now`}} {{.Now.Format "15:04 MST"}}</p></header>
+{{if .Slots}}<div class="rows">{{range $i, $s := .Slots}}<div class="row"><span><b>{{.Days}}</b> {{.From}}–{{.To}}{{if .NextDay}} <span class="small muted">{{t `(the next day)`}}</span>{{end}} · {{if .All}}{{t `block everything`}}{{else}}{{t `block the "on schedule" services`}}{{end}}{{if .Active}} <span class="badge red">{{t `active now`}}</span>{{end}}</span>
+<form method="post" action="/devices/profiles/{{$p.ID}}/slot/delete"><input type="hidden" name="i" value="{{$i}}"><button class="danger icon" aria-label="{{t `Delete`}}">{{t `×`}}</button></form></div>{{end}}</div>
+{{else}}<p class="empty-note">{{t `No time slots.`}}</p>{{end}}
+<form method="post" action="/devices/profiles/{{$p.ID}}/slot" class="recform" style="margin-top:8px">
+<span class="days">{{range $i, $n := .Days}}<label><input type="checkbox" name="day" value="{{$i}}" checked> {{t $n}}</label>{{end}}</span>
+<label><span>{{t `From`}}</span><input type="time" name="from" value="21:30" required></label>
+<label><span>{{t `To`}}</span><input type="time" name="to" value="07:00" required></label>
+<label><span>{{t `What`}}</span><select name="what"><option value="all">{{t `block everything`}}</option><option value="services">{{t `block the "on schedule" services`}}</option></select></label>
+<span class="f-btn"><button>{{t `Add`}}</button></span></form>
+<p class="small muted" style="margin:6px 0 0">{{t `Local zones and always allowed domains work even when everything is blocked. Pages already open may keep working for a few minutes.`}}</p>
+</section>
+<form method="post" action="/devices/profiles/{{$p.ID}}">
+<section class="panel">
+<header><h2>{{t `Rules`}} {{help "devices#profiles-and-schedule"}}</h2></header>
+<label class="small">{{t `Name`}} <input name="name" value="{{$p.Name}}" required maxlength="64" size="18"></label>
+<p style="margin:8px 0 4px"><label><input type="checkbox" name="network" value="1"{{if not $p.Rules.NoNetwork}} checked{{end}}> {{t `Also use the network-wide blocks (Blocklist and Services)`}}</label></p>
+<p style="margin:4px 0 8px"><label><input type="checkbox" name="safe" value="1"{{if $p.Rules.Safe}} checked{{end}}> {{t `Safe search on Google, Bing, DuckDuckGo and YouTube`}}</label></p>
+<div class="cols">
+<label class="small"><b>{{t `Blocked domains`}}</b><textarea name="block" rows="4" style="width:100%;margin-top:4px">{{.Block}}</textarea></label>
+<label class="small"><b>{{t `Always allowed domains`}}</b><textarea name="allow" rows="4" style="width:100%;margin-top:4px">{{.Allow}}</textarea></label>
+</div></section>
+{{if .Groups}}<section class="panel" style="margin-bottom:12px">
+<header><h2>{{t `Services`}} {{help "devices#inherited-blocked-allowed"}}</h2></header>
+<p class="small muted" style="margin:0">{{t `Inherited follows the Services page, which applies to the whole network. Blocked and Allowed apply to this profile only and win over the network: a service blocked everywhere can be allowed here.`}} <a href="/services">{{t `Network services`}}</a></p></section>
+<input type="hidden" name="services" value="1">{{range .Groups}}<section class="panel svc-group"><details{{if or .On .Permit}} open{{end}}><summary><b>{{t .Name}}</b>{{if .On}} <span class="badge red">{{.On}} {{t `blocked#pl`}}</span>{{end}}{{if .Permit}} <span class="badge green">{{.Permit}} {{t `allowed#pl`}}</span>{{end}}</summary>
+<div class="svc-grid wide" style="margin-top:8px">{{range .Services}}{{$net := and .On (not $p.Rules.NoNetwork)}}<label class="svc{{if $net}} net{{end}}"{{if .On}} data-net{{end}}>{{if .Icon}}<img src="{{.Icon}}" alt="" loading="lazy">{{end}}<span class="nm">{{.Name}}</span><select name="svc:{{.ID}}" aria-label="{{.Name}}"><option value="" data-on="{{t `Inherited: blocked`}}" data-off="{{t `Inherited: allowed`}}">{{if $net}}{{t `Inherited: blocked`}}{{else}}{{t `Inherited: allowed`}}{{end}}</option><option value="always"{{if eq .When "always"}} selected{{end}}>{{t `Blocked`}}</option><option value="scheduled"{{if eq .When "scheduled"}} selected{{end}}>{{t `Blocked on schedule`}}</option><option value="allowed"{{if eq .When "allowed"}} selected{{end}}>{{t `Allowed#alt`}}</option></select></label>{{end}}</div></details></section>{{end}}
+{{else}}<div class="banner err">{{t `Service list not downloaded yet: try again shortly.`}}</div>{{end}}
+<div style="position:sticky;bottom:16px;display:flex;justify-content:flex-end"><button>{{t `Save profile`}}</button></div>
+</form>
+<form method="post" action="/devices/profiles/{{$p.ID}}/delete" data-nofetch data-confirm="{{t `Delete %s? Its devices go back to the network rules.` $p.Name}}"><button class="danger">{{t `Delete profile`}}</button></form>
+{{end}}{{end}}

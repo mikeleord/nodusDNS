@@ -1,0 +1,25 @@
+{{define "content"}}{{with .Data}}
+<p class="crumb"><a href="/resolution/query-log">{{t `Log`}}</a> › {{.Name}}</p>
+<h1>{{.Name}}</h1>
+{{template "restabs" $}}
+<section class="panel">
+<header><h2>{{t `Why`}}</h2>{{if .Why}}<span class="badge red">{{t `blocked#f`}}: {{t .WhyName}}</span>{{end}}</header>
+{{if .Check.Reasons}}<p>{{t `On the network rules this domain is in:`}}</p><ul>{{range .Check.Reasons}}<li>{{.}}</li>{{end}}</ul>
+{{else}}<p>{{t `No network rule blocks this domain.`}}</p>{{end}}
+{{with .Check.AllowBy}}<p>{{t `Allowed for the whole network by the exception:`}} <b>{{.}}</b></p>{{end}}
+{{if eq .Why "cname"}}<p>{{t `The domain is not blocked, but it is an alias of a blocked one. Unblocking it here is enough.`}}</p>{{end}}
+{{if eq .Why "rebind"}}<p>{{t `The answer was an address of a private network: the rebinding protection stopped it. If it is right, add the domain to the exceptions in`}} <a href="/settings/security">{{t `Security`}}</a>.</p>{{end}}
+{{if eq .Why "profile"}}<p>{{t `The profile of the device blocks it: an exception for the whole network is not enough.`}}</p>{{end}}
+<p><a href="{{.Requests}}">{{t `Requests for this domain`}}</a></p>
+</section>
+<section class="panel">
+<header><h2>{{t `Unblock`}}</h2><p>{{t `it applies to the domain and its subdomains`}}</p></header>
+<div class="formrow">
+{{if .Profile.ID}}{{if .OwnRule}}<span>{{t `The profile %s already allows it.` .Profile.Name}}</span>{{else if ne .Why "rebind"}}<form method="post" action="/resolution/query-log/allow" class="plain"><input type="hidden" name="name" value="{{.Name}}"><input type="hidden" name="profile" value="{{.Profile.ID}}"><button>{{t `Unblock for the profile %s` .Profile.Name}}</button></form>{{end}}{{end}}
+{{if .Network}}<form method="post" action="/resolution/query-log/allow" class="plain" data-confirm="{{t `Unblock %s for the whole network?` .Name}}"><input type="hidden" name="name" value="{{.Name}}"><button class="ghost">{{t `Unblock for the whole network`}}</button></form>{{end}}
+</div>
+{{if .Profile.ID}}<p class="small muted">{{t `%s uses the profile %s: the exception applies to all the devices with that profile (%d).` .Client .Profile.Name .Profile.Devices}}</p>
+{{else if .Client}}<p class="small muted">{{t `%s has no profile: to unblock the domain only for it, first give it a profile in` .Client}} <a href="/devices">{{t `Devices`}}</a>.</p>{{end}}
+<p class="small muted">{{t `To go back, remove the exception from`}} <a href="/blocklist/rules">{{t `Personal rules`}}</a>{{if .Profile.ID}} {{t `or from the`}} <a href="/devices/profiles/{{.Profile.ID}}">{{t `profile`}}</a>{{end}}.</p>
+</section>
+{{end}}{{end}}

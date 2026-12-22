@@ -1,0 +1,39 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Resolution`}} {{help "resolution#query"}}</h1>
+<p class="lead">{{t `Query a name as a device would, and import the answers into a local zone.`}}</p>
+{{template "restabs" $}}
+
+<section class="panel">
+<form method="get" action="/resolution/query" class="recform">
+<label class="f-value"><span>{{t `Name or IP address`}}</span><input type="text" name="name" value="{{.Name}}" required autocapitalize="off" placeholder="{{t `e.g. www.example.com`}}"></label>
+<label><span>{{t `Type`}}</span><select name="type">{{$t := .Type}}{{range .Types}}<option {{if eq . $t}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+<label><span>{{t `Ask`}}</span><select name="server">{{$s := .Server}}{{range .Servers}}<option value="{{index . 0}}" {{if eq (index . 0) $s}}selected{{end}}>{{t (index . 1)}}</option>{{end}}</select></label>
+<span class="f-btn"><button>{{t `Query`}}</button></span>
+</form>
+</section>
+
+{{if .Err}}<div class="banner err">{{t .Err}}</div>{{end}}
+{{with .Result}}
+<section class="panel">
+<header><h2>{{.Name}} <span class="badge">{{.Type}}</span></h2><p>{{.Server}} · {{.Duration}}</p></header>
+<p class="small" style="margin:0 0 8px">{{t `Result`}} <span class="badge {{if eq .RCode "NOERROR"}}green{{else}}red{{end}}">{{if eq .RCode "NOERROR"}}{{t `found`}}{{else if eq .RCode "NXDOMAIN"}}{{t `the name does not exist`}}{{else}}{{.RCode}}{{end}}</span>
+{{if .AD}}<span class="badge green">{{t `DNSSEC verified`}}</span>{{end}}
+{{with .EDE}}<span class="badge red">{{.}}</span>{{end}}</p>
+{{if .Answers}}<div class="scroll"><table class="stack rectable">
+<thead><tr><th>{{t `Section`}}</th><th>{{t `Name`}}</th><th>{{t `Type`}}</th><th>{{t `Value`}}</th><th class="n">{{t `TTL`}}</th><th></th></tr></thead>
+<tbody>{{range .Answers}}<tr>
+<td data-l="{{t `Section`}}" class="small muted">{{if eq .Section "answer"}}{{t `answer`}}{{else if eq .Section "authority"}}{{t `authority`}}{{else}}{{t `additional`}}{{end}}</td>
+<td data-l="{{t `Name`}}"><b>{{.Name}}</b></td>
+<td data-l="{{t `Type`}}"><span class="badge">{{.Type}}</span></td>
+<td data-l="{{t `Value`}}" class="val">{{.Data}}</td>
+<td data-l="{{t `TTL`}}" class="n">{{.TTL}}</td>
+<td class="n">{{with .Rec}}<form method="post" action="/resolution/local-zones/{{.Zone}}/save">
+<input type="hidden" name="id" value="0"><input type="hidden" name="host" value="{{.Host}}"><input type="hidden" name="type" value="{{.Type}}">
+<input type="hidden" name="value" value="{{.Value}}"><input type="hidden" name="prio" value="{{.Prio}}"><input type="hidden" name="weight" value="{{.Weight}}"><input type="hidden" name="port" value="{{.Port}}">
+<button class="ghost icon" title="{{t `Adds the record to the zone %s` .Zone}}">{{t `Import into`}} {{.Zone}}</button></form>{{end}}</td>
+</tr>{{end}}</tbody></table></div>
+<p class="small muted" style="margin:6px 0 0">{{t `"Import" appears when the name is inside one of your local zones.`}}</p>
+{{else}}<p class="empty-note">{{t `No records in the answer.`}}</p>{{end}}
+</section>
+{{end}}
+{{end}}{{end}}

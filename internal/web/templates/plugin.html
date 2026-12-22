@@ -1,0 +1,56 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Settings`}}</h1>
+<p class="lead">{{t `Plugins add features without recompiling: for example blocking social networks at certain hours. They run locked in a sandbox (no files, network or logs) and do only what you allow. No uploaded plugin sees individual DNS requests.`}}</p>
+{{template "settabs" $}}
+
+{{if .Off}}<div class="banner err">{{t `Plugins are not available on this server (see the service log).`}}</div>{{end}}
+
+{{if .Official}}<h2>{{t `Official modules`}}</h2>
+<p class="small muted">{{t `They are part of nodusDNS: they come with updates, need no installing and do not run in the sandbox. Turn them on or off here.`}}</p>
+{{range .Official}}{{template "plugincard" .}}{{end}}{{end}}
+
+<h2>{{t `Community plugins`}}</h2>
+{{range .Plugins}}{{template "plugincard" .}}{{else}}
+<section class="panel"><p class="muted">{{t `No plugins installed.`}}</p></section>
+{{end}}
+
+<section class="panel">
+<header><h2>{{t `Upload a plugin`}} {{help "settings#plugins"}}</h2><p>{{t `.zip file with plugin.json and plugin.wasm; it stays off until you turn it on`}}</p></header>
+<form method="post" action="/settings/plugins/upload" enctype="multipart/form-data" data-nofetch>
+<input type="file" name="file" accept=".zip" required> <button>{{t `Upload`}}</button>
+</form>
+<p class="small muted">{{t `Only upload plugins you trust. How to write one: docs/plugin.md in the source code. A catalogue to install them with one click will come later.`}}</p>
+</section>
+{{end}}{{end}}
+{{define "plugincard"}}{{$p := .P}}{{with .P}}
+<section class="panel">
+<header><h2>{{t .Name}} <span class="small muted">{{.Version}}{{with .Author}} · {{.}}{{end}}</span>{{if .Official}} <span class="badge">{{t `Official`}}</span>{{end}}</h2>
+<p>{{t .Description}}</p>
+<span class="badge {{if .Enabled}}green{{end}}">{{if .Enabled}}{{t `on#alt`}}{{else}}{{t `off`}}{{end}}</span></header>
+{{if .OldWasm}}<div class="banner">{{t `An old WASM plugin with the same name is still here: it is not used, the official module runs instead. You can remove it.`}}
+<form method="post" action="/settings/plugins/{{.ID}}/remove" class="plain"><button class="ghost small">{{t `Remove the old WASM plugin`}}</button></form></div>{{end}}
+{{if .Enabled}}
+<p class="small">{{t `Last run:`}} {{if .LastRun.IsZero}}{{t `not yet`}}{{else}}{{.LastRun.Format "15:04"}}{{end}}{{if .LastErr}} · <span class="err">{{.LastErr}}</span>{{else}}{{if $p.Has "block"}} {{t `· blocking now`}} {{.Blocks}} {{t `domains`}}{{end}}{{if $p.Has "allow"}} · {{.Allows}} {{t `exceptions`}}{{end}}{{end}}{{if and ($p.Has "banner") .Banner}}<br>{{t `Message shown:`}} «{{.Banner}}»{{end}}</p>
+{{if eq .ID "query-log"}}<p><a class="btn" href="/resolution/query-log">{{t `Open the log`}}</a></p>{{template "histoff" .}}
+{{else}}<form method="post" action="/settings/plugins/{{.ID}}/disable" class="plain"><button class="ghost small">{{t `Turn off#alt`}}</button></form>{{end}}
+{{else if .Official}}
+<form method="post" action="/settings/plugins/{{.ID}}/enable">
+{{if .Permissions}}<p class="small">{{t `What it does:`}} {{range $i, $x := .Permissions}}{{if $i}}; {{end}}{{t (index $.Perms $x)}}{{end}}</p>{{end}}
+<p><button class="small">{{t `Turn on#alt`}}</button></p>
+</form>
+{{else}}
+<form method="post" action="/settings/plugins/{{.ID}}/enable">
+<p class="small">{{if .Permissions}}{{t `To turn it on grant these permissions:`}}{{else}}{{t `Asks for no permissions: it only receives the time and its configuration.`}}{{end}}</p>
+{{range .Permissions}}<label class="small"><input type="checkbox" name="permission" value="{{.}}" required> {{t (index $.Perms .)}}</label><br>{{end}}
+<p><button class="small">{{t `Turn on#alt`}}</button></p>
+</form>
+{{end}}
+<details><summary class="small">{{t `Configuration`}}</summary>
+<form method="post" action="/settings/plugins/{{.ID}}/configure">
+<textarea name="config" rows="8" spellcheck="false" style="width:100%;font-family:ui-monospace,monospace">{{.Config}}</textarea>
+<p><button class="small">{{t `Save configuration`}}</button></p>
+</form>
+</details>
+{{if not .Official}}<form method="post" action="/settings/plugins/{{.ID}}/remove" class="plain" data-confirm="{{t `Remove plugin %s?` .Name}}"><button class="ghost small">{{t `Remove#alt`}}</button></form>{{end}}
+</section>
+{{end}}{{end}}

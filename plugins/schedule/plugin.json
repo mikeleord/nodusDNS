@@ -1,0 +1,12 @@
+{
+  "id": "schedule",
+  "name": "Scheduled blocking",
+  "version": "1.0",
+  "description": "Blocks services or domains at certain hours of certain days, for example no social networks after 22:00.",
+  "author": "nodusDNS",
+  "permissions": ["block"],
+  "config": {"rules": [
+    {"days": ["sun", "mon", "tue", "wed", "thu"], "from": "22:00", "to": "07:00",
+     "services": ["tiktok", "instagram"], "domains": []}
+  ]}
+}

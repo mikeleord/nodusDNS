@@ -1,0 +1,30 @@
+[Unit]
+Description=nodusDNS: DoQ forwarders for the Recursor
+Documentation=https://github.com/mikeleord/nodusDNS
+After=network-online.target
+Wants=network-online.target
+Before=pdns-recursor.service
+
+# Starts by itself with nodusdns-forwarder.path, as long as there is at least one
+# DoQ forwarder on, and stops when no longer needed. It is separate from the panel: DNS
+# keeps working even while the panel updates or is stopped.
+[Service]
+DynamicUser=true
+ExecStart=/usr/local/bin/nodusdns -forward /var/lib/nodusdns/recursor/forwarder.json
+Restart=on-failure
+RestartSec=2
+MemoryMax=256M
+
+# protections: it reads a single file and only talks on the network
+CapabilityBoundingSet=
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+MemoryDenyWriteExecute=true

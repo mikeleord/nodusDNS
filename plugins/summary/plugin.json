@@ -1,0 +1,9 @@
+{
+  "id": "summary",
+  "name": "Daily summary",
+  "version": "1.0",
+  "description": "Once a day it sends an alert with the queries of the day, how many were blocked and the most blocked domains.",
+  "author": "nodusDNS",
+  "permissions": ["counters", "stats", "alerts"],
+  "config": {"time": "20:00", "top": 5}
+}

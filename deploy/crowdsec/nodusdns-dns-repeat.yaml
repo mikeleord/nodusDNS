@@ -1,0 +1,16 @@
+# CrowdSec scenario: the same address was rejected by the DNS several times
+# in 24 hours (from the 2nd block, or the threshold chosen in Automatic blocking). It counts
+# only who is rejected (TCP or encrypted DNS, real address), not who is only
+# slowed down over UDP, where the address can be spoofed. Goes in
+# /etc/crowdsec/scenarios/.
+type: trigger
+name: nodusdns/dns-repeat
+description: "nodusDNS: address rejected by the DNS several times"
+filter: "evt.Meta.log_type == 'nodusdns' && evt.Meta.log_subtype == 'nodusdns_dns_blocked' && evt.Parsed.action == 'rejected' && evt.Parsed.repeat == '1' && evt.Parsed.crowdsec == '1'"
+groupby: evt.Meta.source_ip
+blackhole: 1m
+labels:
+  service: dns
+  type: abuse
+  remediation: true
+  label: "nodusDNS: DNS abused several times"

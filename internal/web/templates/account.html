@@ -1,0 +1,42 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Your account`}} {{help "settings#your-account"}}</h1>
+<p class="lead"><b>{{.Username}}</b> · {{rolename .Role}}{{if not .LastLogin.IsZero}} {{t `· last sign-in`}} {{.LastLogin.Format "02/01/2006 15:04"}}{{end}}</p>
+{{if .Force}}<div class="banner err" role="alert">{{t `The administrator requires two-step verification: turn it on to continue.`}}</div>{{end}}
+<section class="panel" id="two-step">
+<header><h2>{{t `Two-step verification`}} {{help "settings#two-step-verification"}}</h2>{{if .TOTP}}<span class="badge green">{{t `on#f`}}</span>{{else}}<span class="badge">{{t `off#f`}}</span>{{end}}</header>
+{{if .TOTP}}
+<p class="small" style="margin:0 0 8px">{{t `Besides the password you need the authenticator app code. Recovery codes left: %d.` .RecoveryLeft}}</p>
+<form method="post" action="/account/2fa/codes" class="recform" data-nofetch>
+<label><span>{{t `App or recovery code`}}</span><input name="code" autocomplete="one-time-code" autocapitalize="off" maxlength="20" required size="14"></label>
+<span class="f-btn"><button class="ghost">{{t `New recovery codes`}}</button>{{if not .Required}} <button class="danger" formaction="/account/2fa/disable">{{t `Turn off`}}</button>{{end}}</span>
+</form>
+{{else}}
+<p class="small" style="margin:0 0 8px">{{t `Besides the password, the panel asks for a 6-digit code that changes every 30 seconds. You need an app on your phone, for example Aegis, 2FAS, Google Authenticator or a password manager.`}}</p>
+<form method="post" action="/account/2fa/start" class="recform" data-nofetch>
+<label><span>{{t `Current password`}}</span><input type="password" name="old" autocomplete="current-password" required size="16"></label>
+<span class="f-btn"><button>{{t `Turn on`}}</button></span>
+</form>
+{{end}}
+</section>
+<section class="panel">
+<header><h2>{{t `Change password`}}</h2></header>
+<form method="post" action="/account" class="recform">
+<label><span>{{t `Current password`}}</span><input type="password" name="old" autocomplete="current-password" required size="16"></label>
+<label><span>{{t `New password`}}</span><input type="password" name="password" autocomplete="new-password" minlength="10" required size="16" placeholder="{{t `at least 10 characters`}}"></label>
+<label><span>{{t `Repeat`}}</span><input type="password" name="password2" autocomplete="new-password" minlength="10" required size="16"></label>
+<span class="f-btn"><button>{{t `Change`}}</button></span>
+</form>
+<p class="small muted" style="margin:8px 0 0">{{t `After the change only this browser's sessions stay open.`}}</p>
+</section>
+<section class="panel">
+<header><h2>{{t `Language`}}</h2><p>{{t `applies to your pages, including the sign-in page on this browser`}}</p></header>
+<form method="post" action="/account/language" class="recform" data-nofetch>
+<label><span>{{t `Language`}}</span><select name="language">
+<option value="">{{t `Same as the browser`}}</option>
+{{range $.Langs}}<option value="{{.Code}}"{{if eq .Code $.Lang}} selected{{end}} lang="{{.Code}}">{{.Name}}</option>{{end}}
+</select></label>
+<span class="f-btn"><button>{{t `Save`}}</button></span>
+</form>
+</section>
+<form method="post" action="/logout" class="acc-logout" data-nofetch><button class="ghost">{{t `Sign out`}}</button></form>
+{{end}}{{end}}

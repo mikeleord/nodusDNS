@@ -1,0 +1,101 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Settings`}}</h1>
+<p class="lead">{{t `The certificate is needed for encrypted DNS (DoT, DoQ, DoH). I request it from Let's Encrypt and renew it by myself.`}}</p>
+{{template "settabs" $}}
+
+<section class="panel" id="name">
+<header><h2>{{t `Name and public address`}} {{help "settings#certificates"}}</h2></header>
+<form method="post" action="/settings/certificates/name" class="recform">
+<label><span>{{t `Server name`}}</span><input type="text" name="server_name" value="{{.ServerName}}" placeholder="{{t `e.g. dns.yourdomain.com`}}" size="24" autocapitalize="off"></label>
+<label><span>{{t `From the Internet (optional)`}}</span><input type="text" name="public_addr" value="{{.Public}}" placeholder="{{t `Public IP or name`}}" size="18" autocapitalize="off"></label>
+<span class="f-btn"><button>{{t `Save`}}</button></span></form>
+<p class="small muted" style="margin:6px 0 0">{{t `The name is used for the certificate and for the devices' DoT, DoQ and DoH addresses: you enter it only here. The Internet address is needed only if nodusDNS can be reached from outside.`}}</p>
+</section>
+
+<section class="panel">
+<header><h2>{{t `Certificate in use`}} {{help "settings#certificates"}}</h2>{{with .Source}}<p>{{if eq . "acme"}}{{if $.Data.Auto}}{{t `from Let's Encrypt, automatic renewal`}}{{else}}{{t `from Let's Encrypt, renewed by hand`}}{{end}}{{else}}{{t `uploaded manually, no automatic renewal`}}{{end}}</p>{{end}}</header>
+{{if .Cert.OK}}
+<p style="margin:0">{{if lt .Cert.DaysLeft 0}}<span class="badge red">{{t `expired`}}</span>{{else if .Renew}}<span class="badge red">{{t `renewal due`}}</span>{{else}}<span class="badge green">{{t `valid`}}</span>{{end}}
+{{if .Cert.Staging}} <span class="badge red">{{t `test`}}</span>{{end}}
+{{if .Cert.Pending}} <span class="badge red">{{t `not installed yet`}}</span>{{end}}
+{{t `until`}} {{.Cert.NotAfter.Format "02/01/2006"}} ({{.Cert.DaysLeft}} {{t `days) for`}} <b>{{range $i, $n := .Cert.Names}}{{if $i}}, {{end}}{{$n}}{{end}}</b>
+<span class="small muted">· {{.Cert.Issuer}}</span></p>
+{{if not .Cert.Pending}}<p style="margin:6px 0 0">{{t `Encrypted DNS for devices`}}: <span class="badge green">{{t `on`}}</span> <span class="small muted">DoT, DoQ, DoH, DoH3</span></p>{{end}}
+{{if eq .Source "acme"}}<p class="small muted" style="margin:6px 0 0">{{if .Auto}}{{if .Renew}}{{t `Automatic renewal in the next few hours: I check twice a day.`}}{{else}}{{t `Renews itself from`}} {{.Cert.RenewFrom.Format "02/01/2006"}}.{{end}}{{else}}{{t `To be renewed by hand from`}} {{.Cert.RenewFrom.Format "02/01/2006"}}{{t `: you will get an alert that day.`}}{{end}} {{t `Verification:`}} {{.Method}}.</p>
+{{if .CanRenew}}<form method="post" action="/settings/certificates/renew" style="margin-top:8px"><button{{if and .Auto (not .Renew)}} class="ghost"{{end}}>{{t `Renew now`}}</button></form>{{end}}{{end}}
+{{if .Cert.Staging}}<p class="small muted" style="margin:6px 0 0">{{t `A test certificate is not accepted by devices: it only checks that the request works. Untick «Test» and request it again.`}}</p>{{end}}
+{{if .Cert.Pending}}<div class="banner err" style="margin:8px 0 0">{{t `The certificate is ready but dnsdist has not picked it up yet: the unit is missing`}} <code>{{t `nodusdns-tls.path`}}</code>{{t `. Run`}} <code>sudo bash install.sh</code>.</div>{{end}}
+{{else}}<p style="margin:0"><span class="badge">{{t `none`}}</span> <span class="small muted">{{t `Classic DNS works anyway; the encrypted ones start once there is a certificate.`}}</span></p>{{end}}
+{{with .Status.Err}}<div class="banner err" style="margin:8px 0 0"><b>{{t `Last request failed:`}}</b> {{.}}</div>{{end}}
+</section>
+
+{{if .Status.Running}}
+<section class="panel"{{if not .Status.WaitUser}} data-reload="3"{{end}}>
+<header><h2>{{t `Request in progress`}}</h2><form method="post" action="/settings/certificates/cancel"><button class="ghost">{{t `Cancel`}}</button></form></header>
+{{if .Status.WaitUser}}
+<p style="margin:0 0 8px">{{t `Create`}} {{if gt (len .Status.Manual) 1}}{{t `these records`}}{{else}}{{t `this record`}}{{end}} {{t `TXT in the domain provider's panel, then press the button. If there are two values with the same name, create two separate TXT records.`}}</p>
+<div class="scroll"><table class="stack"><thead><tr><th>{{t `Name`}}</th><th>{{t `Type`}}</th><th>{{t `Value`}}</th><th></th></tr></thead><tbody>
+{{range .Status.Manual}}<tr><td data-l="{{t `Name`}}" class="val"><code>{{.Name}}</code></td><td data-l="{{t `Type`}}">{{t `TXT`}}</td><td data-l="{{t `Value`}}" class="val"><code>{{.Value}}</code></td><td class="n"><button type="button" class="ghost icon" data-copy="{{.Value}}">{{t `Copy`}}</button></td></tr>{{end}}
+</tbody></table></div>
+<p class="small muted" style="margin:6px 0 8px">{{t `Short TTL (60–300 seconds) if the panel asks. After issuance you can delete them.`}}</p>
+<form method="post" action="/settings/certificates/confirm"><button>{{t `I have created the records`}}</button></form>
+{{else}}<p class="small muted" style="margin:0">{{.Status.Step}} {{t `· the page refreshes by itself.`}}</p>{{end}}
+{{with .Status.Log}}<pre class="zonefile" style="margin-top:8px">{{range .}}{{.}}
+{{end}}</pre>{{end}}
+</section>
+{{else}}{{with .Status.Log}}
+<details class="panel"><summary class="small">{{t `Log of the last request`}}</summary><pre class="zonefile" style="margin-top:8px">{{range .}}{{.}}
+{{end}}</pre></details>
+{{end}}{{end}}
+
+<section class="panel">
+<header><h2>{{t `Request from Let's Encrypt`}} {{help "settings#certificates"}}</h2><p>{{t `free · lasts 90 days · renewed 30 days before expiry`}}</p></header>
+<form method="post" action="/settings/certificates" class="certform">
+<div class="recform">
+{{if .AskDomain}}<label><span>{{t `Server name`}}</span><input type="text" name="domain" value="{{.Conf.Domain}}" placeholder="{{t `e.g. dns.yourdomain.com`}}" size="24" autocapitalize="off" required></label>{{else}}<input type="hidden" name="domain" value="{{.Conf.Domain}}">{{end}}
+<label><span>{{t `Email (optional)`}}</span><input type="email" name="email" value="{{.Conf.Email}}" placeholder="{{t `for Let's Encrypt notices`}}" size="24"></label>
+</div>
+{{if and .AskDomain (not .ServerName)}}{{else if .AskDomain}}<p class="small muted" style="margin:4px 0 0">{{t `The server name above is`}} <b>{{.ServerName}}</b>{{t `: use the same one, or devices will refuse the connection.`}}</p>
+{{else if .Conf.Domain}}<p class="small muted" style="margin:4px 0 0">{{t `Certificate for`}} <b>{{.Conf.Domain}}</b></p>
+{{else}}<p class="err" style="margin:4px 0 0">{{t `First enter the server name above and save.`}}</p>{{end}}
+<label class="inline-check" data-show-for="cloudflare ovh hetzner manual"><input type="checkbox" name="wildcard" value="1" {{if .Conf.Wildcard}}checked{{end}}>
+<span>{{t `Also`}} <b>*.{{if .Conf.Domain}}{{.Conf.Domain}}{{else}}{{t `name`}}{{end}}</b> <span class="sub">{{t `Useful for other names under the same domain (e.g. home-abc123.`}}{{if .Conf.Domain}}{{.Conf.Domain}}{{else}}{{t `name`}}{{end}}).</span></span></label>
+
+<h3 class="small" style="margin:12px 0 6px">{{t `How I prove the domain is yours`}}</h3>
+<div class="choice">
+{{range .Providers}}<label><input type="radio" name="provider" value="{{.ID}}" {{if eq .ID $.Data.Conf.Provider}}checked{{end}}>
+<span><b>{{t .Name}}</b>{{if .Auto}}{{else}} <span class="badge">{{t `manual renewal`}}</span>{{end}}<span class="sub">{{t .Help}}</span></span></label>
+{{end}}</div>
+
+{{range $p := .Providers}}{{with .Fields}}
+<div class="recform" data-show-for="{{$p.ID}}" style="margin-top:8px">
+{{range .}}<label><span>{{t .Label}}</span>{{$v := index (index $.Data.Secrets $p.ID) .Key}}
+{{if .Secret}}<input type="password" name="{{$p.ID}}_{{.Key}}" autocomplete="off" size="24" placeholder="{{if $v}}{{t `saved: leave empty to keep it`}}{{end}}">
+{{else}}<input type="text" name="{{$p.ID}}_{{.Key}}" value="{{$v}}" size="16" autocapitalize="off" placeholder="{{t .Help}}">{{end}}</label>
+{{end}}</div>
+{{end}}{{end}}
+<p class="small muted" style="margin:6px 0 0">{{t `Tokens and keys stay only on this server, in a file only the service can read.`}}</p>
+
+<label class="inline-check" data-show-for="cloudflare ovh hetzner http" style="margin-top:10px"><input type="checkbox" name="autorenew" value="1" {{if not .Conf.NoAuto}}checked{{end}}>
+<span>{{t `Automatic renewal`}} <span class="sub">{{t `I check twice a day and renew before it expires, without stopping the DNS. Off: you renew it with “Renew now”.`}}</span></span></label>
+<label class="inline-check" style="margin-top:10px"><input type="checkbox" name="staging" value="1" {{if .Conf.Staging}}checked{{end}}>
+<span>{{t `Test`}} <span class="sub">{{t `Use the Let's Encrypt test server (looser limits, certificate not valid for devices). Useful the first time.`}}</span></span></label>
+
+<p style="margin:12px 0 0"><button name="go" value="1" {{if .Status.Running}}disabled{{end}}>{{t `Save and request`}}</button> <button class="ghost">{{t `Only save`}}</button></p>
+<p class="small muted" style="margin:6px 0 0">{{t `By requesting you accept the`}} <a href="https://letsencrypt.org/repository/" target="_blank" rel="noopener">{{t `Let's Encrypt terms`}}</a>.</p>
+</form>
+</section>
+
+<details class="panel">
+<summary><b>{{t `I already have a certificate`}}</b> <span class="small muted">{{t `· upload it manually (PEM)`}}</span></summary>
+<form method="post" action="/settings/certificates/upload" enctype="multipart/form-data" style="margin-top:8px">
+<label class="small" for="chain"><b>{{t `Certificate with chain`}}</b> {{t `(fullchain.pem)`}}</label>
+<input type="file" name="chain_file" accept=".pem,.crt,.cer" style="display:block;margin:4px 0">
+<textarea id="chain" name="chain" rows="4" style="width:100%" placeholder="{{t `-----BEGIN CERTIFICATE-----`}}"></textarea>
+<label class="small" for="key"><b>{{t `Private key`}}</b> {{t `(privkey.pem)`}}</label>
+<input type="file" name="key_file" accept=".pem,.key" style="display:block;margin:4px 0">
+<textarea id="key" name="key" rows="4" style="width:100%" placeholder="{{t `-----BEGIN PRIVATE KEY-----`}}"></textarea>
+<p class="small muted" style="margin:4px 0 8px">{{t `I check that key and certificate match and that it has not expired. An uploaded certificate does not renew by itself.`}}</p>
+<button>{{t `Upload`}}</button></form>
+</details>
+{{end}}{{end}}

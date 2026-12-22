@@ -1,0 +1,29 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Settings`}}</h1>
+<p class="lead">{{t `Who can enter this page. DNS asks devices for nothing: these users are only for management.`}}</p>
+{{template "settabs" $}}
+<section class="panel">
+<header><h2>{{t `Users`}} {{help "settings#users"}}</h2></header>
+<div class="scroll"><table class="stack"><thead><tr><th>{{t `Name`}}</th><th>{{t `Role`}}</th><th>{{t `Last sign-in`}}</th><th></th></tr></thead><tbody>
+{{range .Users}}<tr><td data-l="{{t `Name`}}"><b>{{.Username}}</b>{{if eq .ID $.Data.Me.ID}} <span class="badge">{{t `you`}}</span>{{end}}{{if .TOTP}} <span class="badge green">{{t `2-step`}}</span>{{end}}</td>
+<td data-l="{{t `Role`}}"><form method="post" action="/settings/users/update" class="plain"><input type="hidden" name="id" value="{{.ID}}">
+<select name="role" data-autosubmit aria-label="{{t `Role of %s` .Username}}">{{$r := .Role}}{{range $.Data.Roles}}<option value="{{.}}" {{if eq . $r}}selected{{end}}>{{rolename .}}</option>{{end}}</select></form></td>
+<td data-l="{{t `Last sign-in`}}">{{if .LastLogin.IsZero}}{{t `never`}}{{else}}{{.LastLogin.Format "02/01/2006 15:04"}}{{end}}</td>
+<td class="n"><details class="inline"><summary class="small">{{t `New password`}}</summary>
+<form method="post" action="/settings/users/update" class="plain"><input type="hidden" name="id" value="{{.ID}}"><input type="password" name="password" autocomplete="new-password" minlength="10" placeholder="{{t `at least 10 characters`}}" required> <button class="ghost">{{t `Change`}}</button></form></details>
+{{if and .TOTP (ne .ID $.Data.Me.ID)}}<form method="post" action="/settings/users/2fa" class="plain" data-confirm="{{t `Remove two-step verification for %s? They will sign in with the password only.` .Username}}"><input type="hidden" name="id" value="{{.ID}}"><button class="ghost">{{t `Remove 2-step`}}</button></form>{{end}}
+{{if ne .ID $.Data.Me.ID}}<form method="post" action="/settings/users/delete" class="plain" data-confirm="{{t `Remove user %s?` .Username}}"><input type="hidden" name="id" value="{{.ID}}"><button class="ghost">{{t `Remove#alt`}}</button></form>{{end}}</td></tr>
+{{end}}</tbody></table></div>
+<p class="small muted" style="margin:8px 0 0">{{t `Changing the password closes that user's open sessions. «Read only» can look but not change anything.`}}</p>
+</section>
+
+<section class="panel">
+<header><h2>{{t `New user`}}</h2></header>
+<form method="post" action="/settings/users/add" class="recform">
+<label><span>{{t `Username`}}</span><input name="username" autocomplete="off" autocapitalize="off" required size="16"></label>
+<label><span>{{t `Password`}}</span><input type="password" name="password" autocomplete="new-password" minlength="10" required size="16" placeholder="{{t `at least 10 characters`}}"></label>
+<label><span>{{t `Role`}}</span><select name="role">{{range .Roles}}<option value="{{.}}" {{if eq . "viewer"}}selected{{end}}>{{rolename .}}</option>{{end}}</select></label>
+<span class="f-btn"><button>{{t `Create`}}</button></span>
+</form>
+</section>
+{{end}}{{end}}

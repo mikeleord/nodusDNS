@@ -1,0 +1,9 @@
+# Where CrowdSec reads the lines of nodusDNS and dnsdist: the systemd
+# journal. Goes in /etc/crowdsec/acquis.d/nodusdns.yaml. Two conditions on the
+# same field count as "either one or the other".
+source: journalctl
+journalctl_filter:
+  - "_SYSTEMD_UNIT=nodusdns.service"
+  - "_SYSTEMD_UNIT=dnsdist.service"
+labels:
+  type: syslog

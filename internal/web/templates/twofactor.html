@@ -1,0 +1,27 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Two-step verification`}}</h1>
+{{if .Codes}}
+<p class="lead">{{t `Recovery codes`}}</p>
+<section class="panel">
+<div class="banner">{{t `Copy them now: once you leave this page they cannot be shown again.`}}</div>
+<p class="small">{{t `They let you in if you lose your phone. Each one works only once. Keep them off the phone, for example in a password manager or on paper.`}}</p>
+<pre class="zonefile">{{range .Codes}}{{.}}
+{{end}}</pre>
+<p style="margin:12px 0 0"><button type="button" class="ghost icon" data-copy="{{.Text}}">{{t `Copy`}}</button> <a class="btn" href="/account">{{t `I have saved them`}}</a></p>
+</section>
+{{else}}
+<section class="panel">
+{{with .Error}}<div class="banner err" role="alert">{{.}}</div>{{end}}
+<ol>
+<li>{{t `Open the authenticator app on your phone and scan this code.`}}<br>
+<img src="{{.QR}}" width="200" height="200" alt="{{t `QR code`}}" style="background:#fff;padding:8px;border-radius:8px;margin:8px 0;image-rendering:pixelated"><br>
+<span class="small muted">{{t `Can't scan it? Type this key into the app:`}} <code>{{.Secret}}</code></span></li>
+<li style="margin-top:10px">{{t `Type the 6-digit code shown by the app.`}}
+<form method="post" action="/account/2fa/confirm" class="formrow" data-nofetch>
+<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required autofocus size="8" aria-label="{{t `Code`}}">
+<button>{{t `Turn on`}}</button> <a href="/account">{{t `Cancel`}}</a></form></li>
+</ol>
+<p class="small muted" style="margin:6px 0 0">{{t `The code depends on the time: if it is not accepted, check that phone and server have the correct time.`}}</p>
+</section>
+{{end}}
+{{end}}{{end}}

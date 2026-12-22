@@ -1,0 +1,12 @@
+# built binaries
+/nodusdns
+/nodusdns.new
+/bin/
+# release packages (deploy/release.sh)
+/dist/
+# machine configuration (start from config.example.yaml)
+/config.yaml
+*.log
+/plugins/*.zip
+/plugins/*/plugin.wasm
+__pycache__/

@@ -1,0 +1,38 @@
+{{define "content"}}{{with .Data}}{{$d := .Device}}
+<h1>{{$d.Name}}</h1>
+{{template "devtabs" $}}
+{{if not $d.Enabled}}<div class="banner err">{{t `Device turned off: its ID is not valid.`}}</div>{{else if eq .Crypt "0"}}<div class="banner">{{t `For now these addresses only work from your networks. To use them away from home choose "only devices with an ID" in`}} <a href="/settings/security">{{t `Security`}}</a>.</div>{{end}}
+<section class="panel">
+<header><h2>{{t `Its addresses`}} {{help "devices#list-and-ids"}}</h2><p>{{if .Seen.IsZero}}{{t `no queries since startup`}}{{else}}{{t `last query`}} {{ago .Seen}}{{if .From.IsValid}} · {{.From}}{{end}}{{end}}</p></header>
+<div class="scroll"><table class="stack"><tbody>
+{{if .On.doh}}<tr><td data-l="{{t `Type`}}"><b>{{t `DoH (recommended)`}}</b><span class="sub">{{t `router, browser, Windows, iPhone`}}</span></td><td data-l="{{t `Address`}}" class="val"><code>{{.DoH}}</code></td><td class="n"><button type="button" class="ghost icon" data-copy="{{.DoH}}">{{t `Copy`}}</button></td></tr>{{end}}
+{{if and .Name .On.dot}}<tr><td data-l="{{t `Type`}}"><b>{{t `DoT`}}</b><span class="sub">{{t `Android "Private DNS"`}} · {{t `ID in clear text`}}{{if ne .DoTPort 853}} · {{t `port %d: Android needs 853` .DoTPort}}{{end}}</span></td><td data-l="{{t `Address`}}" class="val"><code>{{.Name}}</code></td><td class="n"><button type="button" class="ghost icon" data-copy="{{.Name}}">{{t `Copy`}}</button></td></tr>{{end}}
+{{if and .Name .On.doq}}<tr><td data-l="{{t `Type`}}"><b>{{t `DoQ`}}</b><span class="sub">{{t `AdGuard app`}} · {{t `ID in clear text`}}</span></td><td data-l="{{t `Address`}}" class="val"><code>{{.DoQ}}</code></td><td class="n"><button type="button" class="ghost icon" data-copy="{{.DoQ}}">{{t `Copy`}}</button></td></tr>{{end}}
+</tbody></table></div>
+{{if not (or .On.dot .On.doq)}}{{else if not .Name}}<p class="small muted">{{t `DoT and DoQ need the server name: enter it in Settings › Certificates.`}}</p>
+{{else if not .NameOK}}<div class="banner err" style="margin:8px 0 0">{{t `DoT and DoQ do not work with this name: the certificate does not cover`}} <code>*.{{.Host}}</code>. {{t `Request a wildcard one in Certificates. DoH works anyway.`}}</div>{{end}}
+{{if .On.doh}}<details style="margin-top:8px"><summary><b>{{t `MikroTik`}}</b></summary>
+<pre class="zonefile">/ip dns static add name={{.Host}} address={{.ServerIP}}
+/ip dns set use-doh-server="{{.DoH}}" verify-doh-cert=yes allow-remote-requests=yes</pre>
+<p class="small muted">{{t `The first line lets the router find the server before DoH starts. The whole LAN uses this ID; a single computer or browser can have its own.`}}</p></details>
+<p style="margin:8px 0 0"><a class="btn ghost" href="/settings/devices/apple.mobileconfig?proto=https&amp;device={{$d.ID}}&amp;name=nodusDNS">{{t `Profile for iPhone, iPad and Mac`}}</a> <a class="btn ghost" href="/settings/devices/policies.json?device={{$d.ID}}">{{t `policies.json for Firefox`}}</a> {{help "devices#firefox-with-policies-json"}}</p>{{else}}<p class="small muted">{{t `DoH is off: turn it back on in`}} <a href="/settings/protocols">{{t `Protocols`}}</a>.</p>{{end}}
+<p class="small muted" style="margin:8px 0 0">{{t `The ID works like a password: anyone who knows it uses the DNS as this device.`}}</p>
+{{if and .Name (or .On.dot .On.doq)}}<p class="small" style="margin:6px 0 0">⚠️ {{t `With DoT and DoQ the ID travels in clear text, inside the server name (SNI): anyone who sees the traffic, for example a hotel Wi-Fi or the operator, can read it and use it. With DoH it stays encrypted. For important devices and for those you use away from home choose DoH.`}}</p>{{end}}
+</section>
+<section class="panel">
+<header><h2>{{t `Rules`}} {{help "devices#mac-or-ip"}}</h2></header>
+<form method="post" action="/devices/d/{{$d.ID}}" class="recform" id="devform">
+<label><span>{{t `Name`}}</span><input name="name" required maxlength="64" size="18" value="{{$d.Name}}"></label>
+<label><span>{{t `Label`}}</span><select name="label">{{range .Labels}}<option value="{{.ID}}"{{if eq .ID $d.Label}} selected{{end}}>{{if .Builtin}}{{t .Name}}{{else}}{{.Name}}{{end}}</option>{{end}}<option value="0"{{if not $d.Label}} selected{{end}}>{{t `by network`}}</option></select></label>
+<label><span>{{t `Profile`}}</span><select name="profile"><option value="0">{{t `network rules`}}</option>{{range .Profiles}}<option value="{{.ID}}"{{if eq .ID $d.Profile}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+<label><span>{{t `MAC (optional)`}}</span><input name="mac" size="18" placeholder="{{t `e.g. a4:83:e7:12:34:56`}}" autocapitalize="off" value="{{$d.MAC}}"></label>
+<label class="f-value"><span>{{t `IP or network (optional)`}}</span><input name="nets" value="{{$d.Nets}}" autocapitalize="off"></label>
+<span class="f-btn"><button>{{t `Save`}}</button></span></form>
+{{if .Detected}}<div class="formrow"><label for="pick">{{t `Choose from detected devices`}}</label>
+<select id="pick" data-pick-select><option value="">—</option>{{range .Detected}}<option data-mac="{{.MAC}}" data-ip="{{if not .MAC}}{{.IP}}{{end}}">{{.IP}}{{with .Name}} · {{.}}{{end}}{{with .MAC}} · {{.}}{{end}} · {{ago .Last}}</option>{{end}}</select></div>{{end}}
+<p class="small muted" style="margin:6px 0 8px"><b>{{t `MAC or IP`}}</b>: {{t `Needed only if it uses classic DNS (port 53), for example the one handed out by the router: with DoH, DoT or DoQ addresses the ID is enough. The MAC is better than the IP because it does not change; it works only if nodusDNS is on the same local network. With an IP, reserve it in the router. On phones, keep the private Wi-Fi address fixed for your home network.`}}</p>
+<div class="formrow">
+<form method="post" action="/devices/d/{{$d.ID}}/new-id" data-confirm="{{t `Change the ID? The device stops working until you give it the new address.`}}"><button class="ghost">{{t `New ID`}}</button></form>
+<form method="post" action="/devices/d/{{$d.ID}}/delete" data-nofetch data-confirm="{{t `Delete %s?` $d.Name}}"><button class="danger">{{t `Delete`}}</button></form></div>
+</section>
+{{end}}{{end}}

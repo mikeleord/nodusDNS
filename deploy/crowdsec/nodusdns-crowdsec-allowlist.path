@@ -1,0 +1,8 @@
+[Unit]
+Description=nodusDNS: copies into CrowdSec the networks not to ban when they change
+
+[Path]
+PathChanged=/var/lib/nodusdns/crowdsec-allowlist.txt
+
+[Install]
+WantedBy=multi-user.target

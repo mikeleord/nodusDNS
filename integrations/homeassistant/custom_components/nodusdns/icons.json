@@ -1,0 +1,22 @@
+{
+  "entity": {
+    "binary_sensor": { "health": { "default": "mdi:shield-alert-outline" } },
+    "button": { "refresh_lists": { "default": "mdi:playlist-check" } },
+    "sensor": {
+      "queries": { "default": "mdi:dns" },
+      "blocked": { "default": "mdi:shield-check" },
+      "blocked_pct": { "default": "mdi:percent-outline" },
+      "blocklist_domains": { "default": "mdi:format-list-bulleted" },
+      "paused_until": { "default": "mdi:timer-pause-outline" },
+      "version": { "default": "mdi:information-outline" }
+    },
+    "switch": {
+      "protection": { "default": "mdi:shield", "state": { "off": "mdi:shield-off-outline" } },
+      "service": { "default": "mdi:application-cog-outline", "state": { "on": "mdi:cancel" } }
+    }
+  },
+  "services": {
+    "pause": { "service": "mdi:pause-circle-outline" },
+    "resume": { "service": "mdi:play-circle-outline" }
+  }
+}

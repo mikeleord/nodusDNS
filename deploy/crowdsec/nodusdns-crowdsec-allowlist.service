@@ -1,0 +1,10 @@
+[Unit]
+Description=nodusDNS: copies into CrowdSec the networks not to ban (home, DDNS, proxies)
+After=crowdsec.service
+# no start limit: with the default limit systemd would stop for
+# good the .path unit too after a few close changes from the panel
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/nodusdns/nodusdns-allowlist.sh

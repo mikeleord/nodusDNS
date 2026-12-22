@@ -1,0 +1,16 @@
+# CrowdSec scenario: the same address was blocked at login several times
+# in 24 hours (from the 3rd block, or the threshold chosen in Settings › Security).
+# nodusDNS writes repeat=1 only for addresses that are not among its own
+# networks, and crowdsec=1 only with CrowdSec on in the panel: when off it is
+# nodusDNS that blocks by itself, for longer. Goes in /etc/crowdsec/scenarios/.
+type: trigger
+name: nodusdns/login-repeat
+description: "nodusDNS: address blocked several times at the panel login"
+filter: "evt.Meta.log_type == 'nodusdns' && evt.Meta.log_subtype == 'nodusdns_login_blocked' && evt.Parsed.repeat == '1' && evt.Parsed.crowdsec == '1'"
+groupby: evt.Meta.source_ip
+blackhole: 1m
+labels:
+  service: http
+  type: bruteforce
+  remediation: true
+  label: "nodusDNS: repeated wrong logins"

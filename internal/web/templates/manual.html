@@ -1,0 +1,20 @@
+{{define "content"}}{{with .Data}}
+{{if .Cur}}<p class="crumb"><a href="/manual">{{t `Manual`}}</a></p>
+<h1 lang="{{.Lang}}">{{.Cur.Title}}</h1>
+{{else}}<h1>{{t `Manual`}}</h1>
+<p class="lead">{{t `All the features, in menu order. It is built into nodusDNS: you can read it without Internet and it matches the installed version.`}}</p>{{end}}
+{{if .Other}}<div class="banner">{{t `For now the manual is only in English.`}}</div>{{end}}
+{{if .Cur}}{{$c := .Cur}}<div class="man" lang="{{.Lang}}">
+<nav class="man-toc" aria-label="{{t `Chapters`}}">{{range .Chapters}}<a href="/manual/{{.Slug}}"{{if eq .Slug $c.Slug}} class="on" aria-current="page"{{end}}>{{.Title}}</a>
+{{if eq .Slug $c.Slug}}<ul>{{range .Sections}}<li><a href="#{{.ID}}">{{.Title}}</a></li>{{end}}</ul>{{end}}{{end}}</nav>
+<article class="man-text">
+{{.Cur.Body}}
+<p class="man-nav">{{with .Prev}}<a href="/manual/{{.Slug}}">← {{.Title}}</a>{{end}}<span></span>{{with .Next}}<a href="/manual/{{.Slug}}">{{.Title}} →</a>{{end}}</p>
+</article>
+</div>
+{{else}}<div class="man-index" lang="{{.Lang}}">{{range .Chapters}}{{$s := .Slug}}<section class="panel">
+<h2><a href="/manual/{{.Slug}}">{{.Title}}</a></h2>
+<p class="muted">{{.Intro}}</p>
+<p class="small">{{range $i, $x := .Sections}}{{if $i}} · {{end}}<a href="/manual/{{$s}}#{{.ID}}">{{.Title}}</a>{{end}}</p>
+</section>{{end}}</div>{{end}}
+{{end}}{{end}}

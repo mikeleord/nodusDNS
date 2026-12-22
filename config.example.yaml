@@ -1,0 +1,65 @@
+# nodusDNS - example configuration.
+#
+# install.sh writes /etc/nodusdns/config.yaml asking for the values one by one
+# (or with the defaults, with --yes). For development: copy it to
+# config.yaml, change addresses and folders and start with
+#   ./nodusdns -config config.yaml
+
+# IP address of this server, shown to the devices (empty = the first
+# IPv4 address of the machine).
+dns_addr: 192.0.2.10
+
+# Web panel. web_listen: HTTP; with the HTTPS page on it only answers
+# with a redirect to HTTPS (web_http_redirect: false to serve the page in
+# plain text too). web_tls_listen: HTTPS, "off" = off.
+web_listen: ":80"
+web_tls_listen: ":443"
+web_http_redirect: true
+
+# DoH through the panel: https://<server>/dns-query is passed to
+# dnsdist, which listens in plain text only locally (ndDoHBackend in dnsdist.conf).
+doh_backend: 127.0.0.1:8053
+
+# DoT/DoQ and DoH3 ports of dnsdist (for the Devices page and the health
+# check). Change them only if you changed them in dnsdist.conf.
+doq_port: 853
+doh3_port: 443
+
+# Where dnsdist sends the protobuf messages (newRemoteLogger in nodusdns.lua). Local only.
+protobuf_listen: 127.0.0.1:6000
+
+# serverID that dnsdist puts on blocked queries.
+blocked_tag: blocked
+
+# Distinct domains kept in memory (beyond this only the total is counted).
+max_domains: 20000
+
+# Rows in the rankings.
+top_n: 25
+
+# Database, downloaded lists and CDB files read by dnsdist.
+data_dir: /var/lib/nodusdns
+
+# Every how many hours blocklists and services are downloaded again.
+update_hours: 24
+
+# Recursor: configuration file (read to show its state) and address.
+recursor_conf: /etc/powerdns/recursor.yml
+recursor_addr: 127.0.0.1:5300
+
+# DoH forwarders: the Recursor sends the queries to dnsdist on this local address
+# and dnsdist sends them out in DoH (ndDoHOut in dnsdist.conf: change both).
+doh_out: 127.0.0.1:5309
+
+# First local port for the DoQ forwarders: one per forwarder, up to 20
+# (nodusdns-forwarder.service, 127.0.0.1 only).
+forwarder_port: 5310
+
+# DoT/DoH/DoQ/DoH3 certificate: when it is there, dnsdist turns those ports on.
+tls_cert: /etc/nodusdns/tls/fullchain.pem
+
+# Where the Query tool sends the queries with the filters; empty = dns_addr:53.
+# filter_addr: 192.0.2.10:53
+
+# Test instance: «TEST INSTANCE» stripe at the top of every page.
+test_instance: false

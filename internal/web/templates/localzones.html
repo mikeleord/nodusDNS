@@ -1,0 +1,55 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Resolution`}}</h1>
+<p class="lead">{{t `Local zones: home domains managed by this server, with records like in a registrar's DNS panel.`}}</p>
+{{template "restabs" $}}
+
+<section class="panel">
+<header><h2>{{t `Zones`}} {{help "resolution#local-zones"}}</h2><p>{{t `this server answers for the whole zone: undefined names do not exist`}}</p></header>
+{{if .Zones}}<div class="scroll"><table class="stack">
+<thead><tr><th>{{t `Zone`}}</th><th class="n">{{t `Records`}}</th><th class="n">{{t `TTL`}}</th><th class="n">{{t `Serial`}}</th><th></th></tr></thead>
+<tbody>{{range .Zones}}<tr>
+<td data-l="{{t `Zone`}}"><a href="/resolution/local-zones/{{.Name}}"><b>{{.Name}}</b></a></td>
+<td data-l="{{t `Records`}}" class="n">{{.Records}}</td>
+<td data-l="{{t `TTL`}}" class="n">{{.TTL}} {{t `s`}}</td>
+<td data-l="{{t `Serial`}}" class="n small muted">{{.Serial}}</td>
+<td class="n"><a class="btn ghost" href="/resolution/local-zones/{{.Name}}">{{t `Manage records`}}</a>
+<form method="post" action="/resolution/local-zones/delete" data-confirm="{{t `Delete zone %s with all its %d records?` .Name .Records}}" style="display:inline"><input type="hidden" name="zone" value="{{.Name}}"><button class="danger icon">{{t `Delete`}}</button></form></td>
+</tr>{{end}}</tbody></table></div>
+{{else}}<p class="empty-note">{{t `No zones. Create for example`}} <b>{{t `home`}}</b>, <b>{{t `lan`}}</b> {{t `or a subdomain of yours like`}} <b>{{t `home.example.com`}}</b>.</p>{{end}}
+<form method="post" action="/resolution/local-zones/add" class="formrow">
+<input type="text" id="lz-name" name="zone" placeholder="{{t `e.g. home`}}" size="18" required autocapitalize="off" aria-label="{{t `Zone name`}}">
+<label class="small"><input type="checkbox" name="starter" value="1" checked> {{t `the zone name points to this server`}}</label>
+<button>{{t `Create zone`}}</button></form>
+<p class="small muted" style="margin:6px 0 0">{{t `Avoid public domains you use on the Internet: at home the local zone replaces them entirely. To change a single name use "Single names".`}}</p>
+</section>
+
+<section class="panel">
+<header><h2>{{t `Import and export`}} {{help "resolution#import-and-export"}}</h2><p>{{t `BIND zone file, hosts file or CSV`}}</p></header>
+<form method="post" action="/resolution/zone-import" enctype="multipart/form-data">
+<input type="file" name="file" required style="display:block;margin:0 0 8px" aria-label="{{t `File to import`}}">
+<div class="formrow" style="margin-top:0">
+<select name="format" aria-label="{{t `Format`}}"><option value="">{{t `automatic format`}}</option><option value="bind">BIND</option><option value="hosts">hosts</option><option value="csv">CSV</option></select>
+<input type="text" name="zone" placeholder="{{t `zone (if not in the file)`}}" size="22" autocapitalize="off" aria-label="{{t `Zone name`}}">
+<button>{{t `Import`}}</button></div>
+<label class="inline-check" style="margin:8px 0 0"><input type="checkbox" name="replace" value="1"><span>{{t `Replace the records of the zones in the file`}} <span class="sub">{{t `Otherwise the new records are added to the ones you have.`}}</span></span></label>
+</form>
+<p class="small muted" style="margin:8px 0 0">{{t `Missing zones are created. From a hosts file, names outside your zones become single names. Imported records do not exist outside, unless the CSV says otherwise.`}}</p>
+<p style="margin:8px 0 0"><a class="btn ghost" href="/resolution/zone-export" download>{{t `Export everything as CSV`}}</a> <span class="small muted">{{t `for BIND and hosts open the single zone`}}</span></p>
+</section>
+
+<section class="panel">
+<header><h2>{{t `Single names`}} {{help "resolution#single-names"}}</h2><p>{{t `They change a single name, even a public one, before any filter`}}</p></header>
+{{if .Records}}<div class="rows">{{range .Records}}
+<div class="row"><span><b>{{.Name}}</b> <span class="badge">{{if eq .Type "CNAME"}}{{t `alias`}}{{else}}{{.Type}}{{end}}</span> {{.Value}} <span class="small muted">· {{t `outside:`}} {{if eq .Ext "same"}}{{t `same value`}}{{else if .Ext}}<code>{{.Ext}}</code>{{else}}{{t `does not exist`}}{{end}}</span></span>
+<form method="post" action="/resolution/record/delete"><input type="hidden" name="id" value="{{.ID}}"><button class="danger icon" aria-label="{{t `Remove %s` .Name}}">{{t `×`}}</button></form></div>{{end}}</div>
+{{else}}<p class="empty-note">{{t `No single names.`}}</p>{{end}}
+<form method="post" action="/resolution/record/add" class="formrow">
+<input type="text" id="rec-name" name="name" placeholder="{{t `e.g. printer.lan`}}" size="16" required autocapitalize="off" aria-label="{{t `Name`}}">
+<select id="rec-type" name="type" aria-label="{{t `Type`}}"><option>{{t `A`}}</option><option>{{t `AAAA`}}</option><option value="CNAME">{{t `alias`}}</option></select>
+<input type="text" id="rec-value" name="value" placeholder="{{t `IP or name`}}" size="16" required aria-label="{{t `Value`}}">
+<select name="ext" aria-label="{{t `Outside`}}"><option value="hide">{{t `outside: does not exist`}}</option><option value="same">{{t `outside: same value`}}</option><option value="ip">{{t `outside: another IP`}}</option></select>
+<input type="text" name="extip" placeholder="{{t `IP for those outside`}}" size="14" autocapitalize="off" aria-label="{{t `IP for those outside`}}">
+<button>{{t `Add`}}</button></form>
+<p class="small muted" style="margin:6px 0 0">{{t `An alias answers directly with the target's addresses.`}}</p>
+</section>
+{{end}}{{end}}

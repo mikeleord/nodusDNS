@@ -1,0 +1,83 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Settings`}}</h1>
+<p class="lead">{{t `First choose what to receive, then turn on one or more channels. If a channel does not respond, for example because the Internet is down, nodusDNS keeps trying for 24 hours.`}}</p>
+{{template "settabs" $}}
+
+<form method="post" action="/settings/alerts">
+<section class="panel">
+<header><h2>{{t `What to send`}} {{help "settings#alerts"}}</h2></header>
+<div class="scroll"><table class="stack">
+<thead><tr><th>{{t `Alert`}}</th><th class="n">{{t `Email`}}</th><th class="n">{{t `Other channels`}}</th></tr></thead>
+<tbody>{{range .Kinds}}<tr>
+<td data-l="{{t `Alert`}}"><div><b>{{t .Name}}</b><br><span class="small muted">{{t .When}}</span></div></td>
+<td data-l="{{t `Email`}}" class="n"><label class="switch"><input type="checkbox" name="k_{{.ID}}_email" value="1" {{if .Email}}checked{{end}} aria-label="{{t .Name}}: {{t `Email`}}"><span></span></label></td>
+<td data-l="{{t `Other channels`}}" class="n"><label class="switch"><input type="checkbox" name="k_{{.ID}}_other" value="1" {{if .Other}}checked{{end}} aria-label="{{t .Name}}: {{t `Other channels`}}"><span></span></label></td>
+</tr>{{end}}</tbody></table></div>
+<div class="recform" style="margin-top:10px">
+<label><span>{{t `Send the report`}}</span><select name="report_every">
+<option value="daily" {{if eq .Report.Every "daily"}}selected{{end}}>{{t `every day`}}</option>
+<option value="weekly" {{if eq .Report.Every "weekly"}}selected{{end}}>{{t `every Monday`}}</option>
+<option value="monthly" {{if eq .Report.Every "monthly"}}selected{{end}}>{{t `on the first of the month`}}</option>
+<option value="never" {{if eq .Report.Every "never"}}selected{{end}}>{{t `never`}}</option></select></label>
+<label><span>{{t `Time`}}</span><select name="report_hour">{{$h := .Report.Hour}}{{range .Hours}}<option value="{{.}}" {{if eq . $h}}selected{{end}}>{{printf "%02d:00" .}}</option>{{end}}</select></label>
+</div>
+<p class="small muted" style="margin:6px 0 0">{{t `Other channels = ntfy, Telegram and webhook. Anomalies are detected after 3 days of data.`}}</p>
+</section>
+
+<section class="panel">
+<header><h2>{{t `ntfy`}} {{help "settings#channels"}}</h2><p>{{t `notifications on your phone with the ntfy app (Android, iPhone), free`}}</p>
+<label class="switch"><input type="checkbox" name="ntfy_on" value="1" {{if .Conf.Ntfy.On}}checked{{end}} aria-label="{{t `ntfy on`}}"><span></span></label></header>
+<div class="recform">
+<label><span>{{t `Topic address`}}</span><input type="url" name="ntfy_url" value="{{.Conf.Ntfy.URL}}" placeholder="{{t `https://ntfy.sh/nodusdns-home-x7k2`}}" size="34"></label>
+<label><span>{{t `Token (optional)`}}</span><input type="password" name="ntfy_token" autocomplete="off" size="20" placeholder="{{if index .HasToken "ntfy"}}{{t `saved: leave empty#m`}}{{end}}"></label>
+</div>
+<p class="small muted" style="margin:6px 0 0">{{t `On ntfy.sh anyone who knows the topic name can read the messages: choose a long name that is hard to guess, and subscribe from the app.`}}</p>
+</section>
+
+<section class="panel">
+<header><h2>{{t `Telegram`}} {{help "settings#channels"}}</h2><p>{{t `through a bot of yours`}}</p>
+<label class="switch"><input type="checkbox" name="telegram_on" value="1" {{if .Conf.Telegram.On}}checked{{end}} aria-label="{{t `Telegram on`}}"><span></span></label></header>
+<div class="recform">
+<label><span>{{t `Bot token`}}</span><input type="password" name="telegram_token" autocomplete="off" size="30" placeholder="{{if index .HasToken "telegram"}}{{t `saved: leave empty#m`}}{{else}}123456:ABC…{{end}}"></label>
+<label><span>{{t `Chat id`}}</span><input type="text" name="telegram_chat" value="{{.Conf.Telegram.Chat}}" size="14" placeholder="{{t `e.g. 123456789`}}"></label>
+</div>
+<p class="small muted" style="margin:6px 0 0">{{t `Create the bot with @BotFather, send it a message, then read your chat id from https://api.telegram.org/bot<token>/getUpdates.`}}</p>
+</section>
+
+<section class="panel">
+<header><h2>{{t `Webhook`}} {{help "settings#channels"}}</h2><p>{{t `for Home Assistant, Gotify, n8n… receives a JSON with title, text and time`}}</p>
+<label class="switch"><input type="checkbox" name="webhook_on" value="1" {{if .Conf.Webhook.On}}checked{{end}} aria-label="{{t `Webhook on`}}"><span></span></label></header>
+<div class="recform">
+<label><span>{{t `Address`}}</span><input type="url" name="webhook_url" value="{{.Conf.Webhook.URL}}" placeholder="{{t `https://…`}}" size="34"></label>
+<label><span>{{t `Bearer token (optional)`}}</span><input type="password" name="webhook_token" autocomplete="off" size="20" placeholder="{{if index .HasToken "webhook"}}{{t `saved: leave empty#m`}}{{end}}"></label>
+</div>
+</section>
+
+<section class="panel">
+<header><h2>{{t `Email`}} {{help "settings#channels"}}</h2><p>{{t `through an SMTP server (your mail provider's or your own)`}}</p>
+<label class="switch"><input type="checkbox" name="email_on" value="1" {{if .Conf.Email.On}}checked{{end}} aria-label="{{t `Email on`}}"><span></span></label></header>
+<div class="recform">
+<label><span>{{t `SMTP server`}}</span><input type="text" name="email_host" value="{{.Conf.Email.Host}}" placeholder="{{t `e.g. smtp.example.com`}}" size="24" autocomplete="off"></label>
+<label><span>{{t `Port`}}</span><input type="number" name="email_port" value="{{if .Conf.Email.Port}}{{.Conf.Email.Port}}{{end}}" min="1" max="65535" placeholder="587" style="width:6em"></label>
+<label><span>{{t `Security`}}</span><select name="email_security">
+<option value="starttls" {{if eq .Conf.Email.Security "starttls"}}selected{{end}}>{{t `STARTTLS (usually port 587)`}}</option>
+<option value="tls" {{if eq .Conf.Email.Security "tls"}}selected{{end}}>{{t `Implicit TLS (usually port 465)`}}</option>
+<option value="none" {{if eq .Conf.Email.Security "none"}}selected{{end}}>{{t `None (local network only, port 25)`}}</option>
+</select></label>
+</div>
+<div class="recform">
+<label><span>{{t `User (optional)`}}</span><input type="text" name="email_user" value="{{.Conf.Email.User}}" size="22" autocomplete="off"></label>
+<label><span>{{t `Password`}}</span><input type="password" name="email_password" autocomplete="new-password" size="20" placeholder="{{if index .HasToken "email"}}{{t `saved: leave empty`}}{{end}}"></label>
+</div>
+<div class="recform">
+<label><span>{{t `Sender`}}</span><input type="text" name="email_from" value="{{.Conf.Email.From}}" placeholder="{{t `e.g. nodusDNS <dns@example.com>`}}" size="28"></label>
+<label><span>{{t `Recipients`}}</span><input type="text" name="email_to" value="{{.EmailTo}}" placeholder="{{t `one or more, separated by commas`}}" size="34"></label>
+</div>
+<label class="small"><input type="checkbox" name="email_insecure" value="1" {{if .Conf.Email.Insecure}}checked{{end}}> {{t `Accept a certificate that cannot be verified (only for a home server with a self-signed certificate)`}}</label>
+<p class="small muted" style="margin:6px 0 0">{{t `With Gmail, Outlook and similar you need an "app password", not your normal account password. The button below sends a test email to all recipients.`}}</p>
+</section>
+
+<p><button>{{t `Save`}}</button> <button class="ghost" name="test" value="1">{{t `Save and send a test`}}</button> <button class="ghost" name="test" value="report">{{t `Save and send the report now`}}</button></p>
+<p class="small muted">{{t `Tokens, passwords and addresses stay only on this server, in a file only the service can read. Alerts contain no visited domains and no device addresses.`}}</p>
+</form>
+{{end}}{{end}}

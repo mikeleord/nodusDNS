@@ -1,0 +1,151 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "nodusDNS",
+        "description": "Connect Home Assistant to your nodusDNS panel. Create the token in nodusDNS under Settings › Security › API tokens: \"read only\" gives sensors only, \"full\" also adds switches and buttons.",
+        "data": {
+          "url": "Panel address",
+          "token": "API token",
+          "verify_ssl": "Verify the certificate"
+        },
+        "data_description": {
+          "url": "For example https://dns.example.com or https://192.168.1.2",
+          "token": "Starts with nd_. It is shown only once when you create it.",
+          "verify_ssl": "Turn off only if the panel still uses the temporary certificate."
+        }
+      },
+      "reauth_confirm": {
+        "title": "New nodusDNS token",
+        "description": "The token for {url} no longer works (revoked or wrong). Paste a new one.",
+        "data": {
+          "token": "API token"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "The address is not valid",
+      "invalid_auth": "The token is wrong or revoked",
+      "cannot_connect": "Cannot reach nodusDNS: check the address and the certificate"
+    },
+    "abort": {
+      "already_configured": "This nodusDNS is already configured",
+      "reauth_successful": "Token updated"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "nodusDNS options",
+        "data": {
+          "scan_interval": "Update every",
+          "pause_minutes": "Pause length of the Blocking switch"
+        },
+        "data_description": {
+          "scan_interval": "How often Home Assistant reads nodusDNS.",
+          "pause_minutes": "Turning off the Blocking switch pauses blocking for this long; it turns back on by itself."
+        }
+      }
+    }
+  },
+  "selector": {
+    "pause_minutes": {
+      "options": {
+        "5": "5 minutes",
+        "30": "30 minutes",
+        "60": "60 minutes"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "health": {
+        "name": "Problems",
+        "state_attributes": {
+          "failed": {
+            "name": "Failed checks"
+          },
+          "lists_updating": {
+            "name": "Lists updating"
+          }
+        }
+      }
+    },
+    "button": {
+      "refresh_lists": {
+        "name": "Reload blocklists"
+      }
+    },
+    "sensor": {
+      "queries": {
+        "name": "Queries",
+        "unit_of_measurement": "queries"
+      },
+      "blocked": {
+        "name": "Blocked queries",
+        "unit_of_measurement": "queries"
+      },
+      "blocked_pct": {
+        "name": "Blocked share"
+      },
+      "blocklist_domains": {
+        "name": "Blocklist domains",
+        "unit_of_measurement": "domains"
+      },
+      "paused_until": {
+        "name": "Paused until"
+      },
+      "version": {
+        "name": "Version"
+      }
+    },
+    "switch": {
+      "protection": {
+        "name": "Blocking"
+      },
+      "service": {
+        "name": "Block {service}"
+      }
+    }
+  },
+  "services": {
+    "pause": {
+      "name": "Pause blocking",
+      "description": "Pauses nodusDNS blocking for a few minutes. It turns back on by itself.",
+      "fields": {
+        "config_entry_id": {
+          "name": "nodusDNS",
+          "description": "The nodusDNS instance to control."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "How long the pause lasts."
+        }
+      }
+    },
+    "resume": {
+      "name": "Resume blocking",
+      "description": "Ends the pause and turns blocking back on.",
+      "fields": {
+        "config_entry_id": {
+          "name": "nodusDNS",
+          "description": "The nodusDNS instance to control."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "read_only": {
+      "message": "The token is read only: create a \"full\" token in nodusDNS"
+    },
+    "request_failed": {
+      "message": "nodusDNS did not accept the request: {error}"
+    },
+    "unknown_entry": {
+      "message": "nodusDNS instance not found"
+    },
+    "not_loaded": {
+      "message": "This nodusDNS instance is not loaded"
+    }
+  }
+}

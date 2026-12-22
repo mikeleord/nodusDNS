@@ -1,0 +1,48 @@
+[Unit]
+Description=nodusDNS (DNS filters, panel and statistics without logs)
+Documentation=https://github.com/mikeleord/nodusDNS
+After=network-online.target
+Wants=network-online.target
+Before=dnsdist.service
+
+[Service]
+User=nodusdns
+Group=nodusdns
+ExecStart=/usr/local/bin/nodusdns -config /etc/nodusdns/config.yaml
+# 75 = restart after restoring a backup
+Restart=on-failure
+RestartSec=2
+# ports 80 and 443 of the panel (and HTTP verification of the Let's Encrypt certificates)
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+# never all the RAM to the panel: dnsdist and the Recursor must keep
+# answering (beyond High it slows down, beyond Max it is stopped and restarts)
+MemoryHigh=50%
+MemoryMax=65%
+OOMScoreAdjust=300
+
+# data in /var/lib/nodusdns, readable by dnsdist (CDB files)
+StateDirectory=nodusdns
+StateDirectoryMode=0755
+ReadWritePaths=/var/lib/nodusdns
+# addresses of the devices chosen by MAC: in memory only, read by dnsdist
+RuntimeDirectory=nodusdns
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=restart
+
+# protections
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target

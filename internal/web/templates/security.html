@@ -1,0 +1,240 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Settings`}}</h1>
+<p class="lead">{{t `Who can use the DNS, how much, and how the panel is protected.`}}</p>
+{{template "settabs" $}}
+<section class="panel">
+<header><h2>{{t `Networks allowed to use the DNS`}} {{help "settings#networks-allowed-to-use-the-dns"}}</h2><p>{{t `Grouped by label, like firewall zones`}}</p></header>
+<form method="post" action="/settings/acl">
+<label class="small" for="acl"><b>{{t `Home`}}</b> <span class="badge green">{{t `internal values`}}</span> {{t `(one per line, e.g. 192.168.1.0/24 or 10.8.0.5)`}}</label>
+<textarea id="acl" name="nets" rows="5" style="width:100%;margin-top:4px">{{.ACL}}</textarea>
+<p class="small muted" style="margin:4px 0 8px">{{t `Everyone else is refused. Always allowed: this machine (127.0.0.1, ::1 and its own addresses). Default: the private networks`}} ({{range $i, $d := .ACLDefault}}{{if $i}}, {{end}}{{$d}}{{end}}). {{t `Classic DNS (port 53) cannot be opened to the whole Internet (0.0.0.0/0, ::/0): it would be used for attacks.`}}</p>
+<button>{{t `Save networks`}}</button> <button class="ghost" name="reset" value="1">{{t `Default private networks`}}</button></form>
+<div class="labels">
+<div class="lab lab-head"><span>{{t `Label`}}</span><span>{{t `Networks (usually empty)`}}</span><span>{{t `Local zones`}}</span><span></span></div>
+<div class="lab"><b>{{t `Home`}}</b><span class="muted">{{t `the networks written above`}}</span><span>{{t `internal values`}}</span><span></span></div>
+{{range .Labels}}{{if ne .ID 1}}<form method="post" action="/settings/labels" class="lab"><input type="hidden" name="id" value="{{.ID}}">
+<input type="text" name="name" value="{{if .Builtin}}{{t .Name}}{{else}}{{.Name}}{{end}}" maxlength="32" required aria-label="{{t `Label`}}"{{if .Builtin}} readonly{{end}}>
+<input type="text" name="nets" value="{{.Nets}}" placeholder="{{t `empty = only the devices you choose`}}" autocapitalize="off" aria-label="{{t `Networks (usually empty)`}}">
+<select name="inside" aria-label="{{t `Local zones`}}"><option value="0"{{if not .Inside}} selected{{end}}>{{t `external values`}}</option><option value="1"{{if .Inside}} selected{{end}}>{{t `internal values`}}</option></select>
+<span class="lab-btn"><button class="ghost">{{t `Save`}}</button>{{if not .Builtin}}<button class="danger" formaction="/settings/labels/delete" aria-label="{{t `Delete`}}">{{t `×`}}</button>{{end}}</span></form>{{end}}{{end}}
+<form method="post" action="/settings/labels" class="lab lab-new"><input type="hidden" name="id" value="0">
+<input type="text" name="name" maxlength="32" required placeholder="{{t `New label`}}" aria-label="{{t `New label`}}">
+<input type="text" name="nets" placeholder="{{t `empty = only the devices you choose`}}" autocapitalize="off" aria-label="{{t `Networks (usually empty)`}}">
+<select name="inside" aria-label="{{t `Local zones`}}"><option value="0">{{t `external values`}}</option><option value="1">{{t `internal values`}}</option></select>
+<span class="lab-btn"><button>{{t `Add`}}</button></span></form>
+</div>
+<p class="small muted" style="margin:6px 0 0">{{t `Usually you assign the label to devices and leave the networks empty.`}}</p>
+<details style="margin-top:4px"><summary class="small">{{t `Details`}}</summary><p class="small muted" style="margin:4px 0 0">{{t `You can leave the networks empty: the label then applies only to the devices you give it to, in Devices. Enter a network only if it has its own addresses, for example a guest Wi-Fi 192.168.50.0/24: whoever connects to it gets the label automatically and can use the DNS.`}}</p><p class="small muted" style="margin:4px 0 0">{{t `"Internal values" sees the real addresses of the local zones; "external values" sees what you chose in the Outside column of each record. If two networks overlap, the more specific one wins.`}}</p>
+<ul class="small muted">
+<li><b>{{t `nodusDNS at home`}}</b>: {{t `the networks already listed under Home are fine, nothing to change.`}}</li>
+<li><b>{{t `nodusDNS on a remote server (VPS)`}}</b>: {{t `your home network is not visible from there. Under Home leave only 127.0.0.1, add router, phones and browsers in Devices with the Home label, and choose "only devices with an ID" below.`}}</li>
+<li><b>{{t `Server that also answers an operator's customers`}}</b>: {{t `do not put their networks under Home, or they will see the internal addresses of your local zones. Create a label, for example Customers, with those networks and "external values".`}}</li>
+</ul></details>
+</section>
+
+<section class="panel" id="ddns">
+<header><h2>{{t `DDNS names`}} {{help "settings#ddns-names"}}</h2><p>{{t `for home networks with a changing address`}}</p></header>
+<p class="small muted" style="margin:0 0 8px">{{t `Useful when nodusDNS is on a remote server (VPS) and your provider often changes your address. Type the router's DDNS name: nodusDNS checks it on its own and allows the current address, on port 53 too. If nodusDNS is at home you do not need this.`}}</p>
+{{if .DDNS}}<div data-reload="30" class="scroll"><table class="stack"><thead><tr><th>{{t `Name`}}</th><th>{{t `Label`}}</th><th>{{t `Current address`}}</th><th>{{t `Checked`}}</th><th></th></tr></thead><tbody>
+{{range $d := .DDNS}}<tr><td data-l="{{t `Name`}}"><b>{{.Name}}</b></td>
+<td data-l="{{t `Label`}}">{{range $.Data.Labels}}{{if eq .ID $d.Label}}{{if .Builtin}}{{t .Name}}{{else}}{{.Name}}{{end}}{{end}}{{end}}</td>
+<td data-l="{{t `Current address`}}">{{with .Nets}}<code>{{.}}</code>{{else}}—{{end}}{{with .Error}}<span class="sub warn">{{t .}}</span>{{end}}</td>
+<td data-l="{{t `Checked`}}">{{ago .Checked}}</td>
+<td class="n"><form method="post" action="/settings/security/ddns/delete" data-confirm="{{t `Remove %s? DNS will stop working from that network.` .Name}}"><input type="hidden" name="name" value="{{.Name}}"><button class="danger icon" aria-label="{{t `Delete`}}">{{t `×`}}</button></form></td></tr>{{end}}
+</tbody></table></div>{{end}}
+<form method="post" action="/settings/security/ddns" class="recform">
+<label><span>{{t `Name`}}</span><input type="text" name="name" maxlength="253" size="26" required autocapitalize="off" spellcheck="false" placeholder="{{t `e.g. home.dyndns.org`}}"></label>
+<label><span>{{t `Label`}}</span><select name="label">{{range .Labels}}<option value="{{.ID}}"{{if eq .ID 1}} selected{{end}}>{{if .Builtin}}{{t .Name}}{{else}}{{.Name}}{{end}}</option>{{end}}</select></label>
+<span class="f-btn"><button>{{t `Add`}}</button></span></form>
+{{if .DDNS}}<form method="post" action="/settings/security/ddns/interval" class="formrow"><label for="ddns-min">{{t `Check again every`}}</label>
+<select id="ddns-min" name="minutes" data-autosubmit>{{range .DDNSEvery}}<option value="{{.}}"{{if eq . $.Data.DDNSMinutes}} selected{{end}}>{{t `%d min` .}}</option>{{end}}</select></form>{{end}}
+<p class="small muted" style="margin:6px 0 0">{{t `It applies to the whole network behind that address, not to a single device. Only use names you control: whoever can change the name decides who gets in. If the name stops answering, the last address stays valid for 24 hours.`}}</p>
+</section>
+
+<section class="panel">
+<header><h2>{{t `Encrypted DNS from the Internet`}} {{help "settings#encrypted-dns-from-the-internet"}}</h2></header>
+<form method="post" action="/settings/encrypted-open" class="formrow" style="margin-top:0">
+<label for="crypt">{{t `Who can use it from outside your networks`}}</label>
+<select id="crypt" name="mode">
+<option value="0"{{if eq .Crypt "0"}} selected{{end}}>{{t `none`}}</option>
+<option value="2"{{if eq .Crypt "2"}} selected{{end}}>{{t `only devices with an ID`}}</option>
+<option value="1"{{if eq .Crypt "1"}} selected{{end}}>{{t `everyone`}}</option></select>
+<button>{{t `Save`}}</button>{{if eq .Crypt "1"}} <span class="badge red">{{t `open to everyone`}}</span>{{end}}</form>
+<p class="small muted" style="margin:6px 0 4px">{{t `Decides whether the DNS answers devices outside the networks above, for example a phone on 4G. Applies to DoT, DoH, DoQ and DoH3; port 53 always stays closed to the Internet.`}}</p>
+<ul class="small muted">
+<li><b>{{t `none`}}</b>: {{t `works only from your networks. Fine if nodusDNS is at home and you do not need it elsewhere.`}}</li>
+<li><b>{{t `only devices with an ID`}}</b>: {{t `works everywhere, but only with a personal address created in Devices. The right choice for phones away from home and for a remote server (VPS).`}}</li>
+<li><b>{{t `everyone`}}</b>: {{t `anyone who knows the server's address can use it. Only for a public service.`}}</li>
+</ul>
+{{if ne .Crypt "0"}}<form method="post" action="/settings/encrypted-limit" class="formrow">
+<label for="public-qps">{{t `Requests per second for each outside address`}}</label>
+<input type="number" id="public-qps" name="qps" min="5" max="10000" value="{{.PublicQPS}}" style="width:110px">
+<button class="ghost">{{t `Save`}}</button></form>
+<p class="small muted" style="margin:6px 0 0">{{t `Default 50, for clients coming from outside without an ID. All devices behind the same router count as one: raise it if there are many. Your networks have no limit.`}}</p>
+<form method="post" action="/settings/id-limit" class="formrow">
+<label for="id-qps">{{t `Requests per second for each device with an ID`}}</label>
+<input type="number" id="id-qps" name="qps" min="0" max="10000" value="{{.IDQPS}}" style="width:110px">
+<button class="ghost">{{t `Save`}}</button></form>
+<p class="small muted" style="margin:6px 0 0">{{t `Default 200, 0 = off. Applies when the device uses its personal address from outside your networks: if the address ends up with someone else, they cannot use the server without restraint. Requests over the limit are refused.`}}</p>{{end}}
+</section>
+
+{{with .Abuse}}<section class="panel" id="abuse">
+<header><h2>{{t `Automatic blocking of abusers`}} {{help "settings#automatic-blocking-of-abusers"}}</h2></header>
+<div class="rows"><div class="row"><span><b>{{t `Stop addresses that overdo it, for a while`}}</b><span class="sub">{{t `Too many requests, or many requests for made-up names or names that fail to resolve: usually a program gone wrong, a virus or someone trying to overload the server. At home it is usually not needed; turn it on if encrypted DNS is open to the Internet.`}}</span></span>
+<form method="post" action="/settings/security/abuse/toggle"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}">
+<label class="switch"><input type="checkbox" {{if .On}}checked{{end}} data-autosubmit aria-label="{{t `Automatic blocking of abusers`}}"><span></span></label></form></div></div>
+{{if .On}}<form method="post" action="/settings/security/abuse" style="margin-top:10px">
+<p class="small" style="margin:0 0 6px"><b>{{t `Thresholds for each address, per second`}}</b> <span class="muted">{{t `(average over 10 seconds, 0 = do not check)`}}</span></p>
+<div class="recform">
+<label><span>{{t `Requests`}}</span><input type="number" name="qps" min="0" max="10000" value="{{.QPS}}" style="width:100px"></label>
+<label><span>{{t `Names that do not exist`}}</span><input type="number" name="nx" min="0" max="10000" value="{{.NX}}" style="width:100px"></label>
+<label><span>{{t `Failed requests`}}</span><input type="number" name="servfail" min="0" max="10000" value="{{.ServFail}}" style="width:100px"></label>
+<label><span>{{t `Block duration (minutes)`}}</span><input type="number" name="minutes" min="1" max="1440" value="{{.Minutes}}" style="width:100px"></label>
+</div>
+<p style="margin:10px 0 6px"><label class="small"><input type="checkbox" name="ids" value="1"{{if .IDs}} checked{{end}}> <b>{{t `Also apply to clients using a device with an ID, from outside your networks`}}</b></label> <span class="small muted">{{t `(thresholds per second, 0 = do not check)`}}</span></p>
+<div class="recform">
+<label><span>{{t `Requests`}}</span><input type="number" name="id_qps" min="0" max="10000" value="{{.IDQPS}}" style="width:100px"></label>
+<label><span>{{t `Names that do not exist`}}</span><input type="number" name="id_nx" min="0" max="10000" value="{{.IDNX}}" style="width:100px"></label>
+<label><span>{{t `Failed requests`}}</span><input type="number" name="id_servfail" min="0" max="10000" value="{{.IDServFail}}" style="width:100px"></label>
+</div>
+<p class="small muted" style="margin:4px 0 8px">{{t `Defaults: 300, 50 and 50. The address the abuse comes from is blocked, not the device: if the ID has ended up with someone else, your phone keeps working from another network.`}}</p>
+<div class="recform">
+<label><span>{{t `Long block from block no.`}}</span><input type="number" name="repeat" min="0" max="20" value="{{.Repeat}}" style="width:100px"></label>
+<label><span>{{t `Long block duration (hours)`}}</span><input type="number" name="long" min="1" max="720" value="{{.LongHours}}" style="width:100px"></label>
+</div>
+<p class="small muted" style="margin:4px 0 8px">{{t `If the same address is rejected several times in 24 hours (default: at the 2nd block), with CrowdSec on CrowdSec bans it on all ports; without it, nodusDNS blocks it by itself for the chosen hours (default 24). 0 = never. Only rejections count, not clients slowed down over UDP.`}}</p>
+<p style="margin:8px 0"><label class="small"><input type="checkbox" name="own" value="1"{{if .Own}} checked{{end}}> {{t `check my own networks too (useful to spot an infected device at home)`}}</label></p>
+<label class="small" for="abuse-never"><b>{{t `Networks never blocked`}}</b> {{t `(one per line, optional)`}}</label>
+<textarea id="abuse-never" name="never" rows="2" style="width:100%;margin-top:4px">{{range .Never}}{{.}}
+{{end}}</textarea>
+<p class="small muted" style="margin:4px 0 8px">{{t `Defaults: 100, 20, 20 and 10 minutes. This machine is never refused; clients using a device with an ID have their own thresholds.`}}</p>
+<button>{{t `Save`}}</button></form>{{end}}
+{{if or .On $.Data.LoginBlocked}}<h3 style="margin:14px 0 6px;font-size:14px">{{t `Blocked now`}}</h3>
+<div data-reload="10">{{if and .On (not $.Data.BlockedOK)}}<p class="small muted" style="margin:0 0 6px">{{t `List not available: dnsdist has not started yet, or the installation must be updated with install.sh.`}}</p>{{end}}
+{{if or (and .On $.Data.Blocked) $.Data.LoginBlocked}}<div class="scroll"><table class="stack"><thead><tr><th>{{t `Type`}}</th><th>{{t `Address`}}</th><th>{{t `Reason`}}</th><th>{{t `What happens`}}</th><th>{{t `Time left`}}</th><th></th></tr></thead><tbody>
+{{if .On}}{{range $.Data.Blocked}}<tr><td data-l="{{t `Type`}}"><span class="badge">DNS</span></td><td data-l="{{t `Address`}}"><span><code>{{.Name}}</code>{{$n := .Name}}{{with index $.Data.AlsoBanned .Net}}<a class="sub warn" href="#crowdsec">{{t `also banned by CrowdSec`}}{{if ne . $n}} ({{.}}){{end}}</a>{{end}}</span></td>
+<td data-l="{{t `Reason`}}">{{if eq .Reason "repeat"}}{{t `blocked several times in 24 hours`}}{{else if eq .Reason "nxdomain" "id-nxdomain"}}{{t `too many names that do not exist`}}{{else if eq .Reason "servfail" "id-servfail"}}{{t `too many failed requests`}}{{else}}{{t `too many requests`}}{{end}}{{if hasPrefix .Reason "id-"}} <span class="sub">{{t `with a device's ID`}}</span>{{end}}</td>
+<td data-l="{{t `What happens`}}">{{if .Full}}<span class="badge red">{{t `rejected`}}</span>{{else}}<span class="badge" data-tip="{{t `With UDP the address can be forged: instead of blocking it, we ask it to repeat over TCP.`}}" tabindex="0">{{t `slowed down`}}</span>{{end}}</td>
+<td data-l="{{t `Time left`}}">{{t `%d min` .Left}}</td>
+<td class="n"><form method="post" action="/settings/security/abuse/unblock"><input type="hidden" name="net" value="{{.Net}}"><button class="ghost">{{t `Unblock`}}</button></form></td></tr>{{end}}{{end}}
+{{range $.Data.LoginBlocked}}<tr><td data-l="{{t `Type`}}"><span class="badge">{{t `login`}}</span></td>
+<td data-l="{{t `Address`}}">{{if .Addr}}<span><code>{{.Addr}}</code>{{$n := .Addr}}{{with index $.Data.AlsoBanned .Addr}}<a class="sub warn" href="#crowdsec">{{t `also banned by CrowdSec`}}{{if ne . $n}} ({{.}}){{end}}</a>{{end}}</span>{{else}}{{t `username`}} <b>{{.User}}</b>{{end}}</td>
+<td data-l="{{t `Reason`}}">{{if eq .Reason "repeat"}}{{t `blocked several times in 24 hours`}}{{else if eq .Reason "2fa-code"}}{{t `wrong verification codes`}}{{else}}{{t `wrong passwords`}}{{end}}</td>
+<td data-l="{{t `What happens`}}"><span class="badge red">{{t `rejected`}}</span></td>
+<td data-l="{{t `Time left`}}">{{t `%d min` .Left}}</td>
+<td class="n"><form method="post" action="/settings/security/login/unblock"><input type="hidden" name="key" value="{{.Key}}"><button class="ghost">{{t `Unblock`}}</button></form></td></tr>{{end}}
+</tbody></table></div>{{else if or (not .On) $.Data.BlockedOK}}<p class="small muted" style="margin:0">{{t `None.`}}</p>{{end}}</div>
+<p class="small muted" style="margin:6px 0 0">{{t `The list is kept in memory only and disappears on restart.`}}{{if not .On}} {{t `Automatic DNS blocking is off: only login blocks appear here.`}}{{end}}</p>{{end}}
+</section>{{end}}
+
+{{with .CrowdSec}}<section class="panel" id="crowdsec">
+<header><h2>{{t `CrowdSec`}} {{help "settings#crowdsec"}}</h2><p>{{t `optional`}} · <a href="/manual/settings#crowdsec">{{t `Manual`}}</a></p></header>
+<div class="rows"><div class="row"><span><b>{{t `Do not answer addresses already known as malicious`}}</b><span class="sub">{{t `Uses the shared list from CrowdSec, a separate program to install on the server. It makes sense on a public server; at home you do not need it.`}}</span></span>
+<form method="post" action="/settings/security/crowdsec/toggle"><input type="hidden" name="on" value="{{if .On}}0{{else}}1{{end}}">
+<label class="switch"><input type="checkbox" {{if .On}}checked{{end}} data-autosubmit aria-label="{{t `CrowdSec`}}"><span></span></label></form></div></div>
+{{if .On}}<div class="banner plugin" style="margin:10px 0 0" role="note"><b>⚠️ {{t `If your own address gets banned`}}</b><br>{{t `A CrowdSec ban is short: it lasts the hours set in its profile (4 hours by default), not months. A 4G or home address can be shared with others or reassigned, so you may find it already banned.`}}<br>{{t `To get back in, change address: switch the modem off and on again, or turn the phone's 4G data off and on. Or connect to your home VPN, open the panel and press Unblock. Your networks (home, DDNS names, the VPN network if you added it) are never banned.`}} <a href="/manual/settings#crowdsec">{{t `Manual`}}</a></div>
+<form method="post" action="/settings/security/crowdsec" class="recform" style="margin-top:10px">
+<label><span>{{t `Address`}}</span><input type="text" name="url" value="{{.URL}}" size="24" required autocapitalize="off" spellcheck="false"></label>
+<label><span>{{t `Key`}}</span><input type="password" name="key" autocomplete="off" size="26" placeholder="{{if .Key}}{{t `saved: leave empty`}}{{end}}"></label>
+<span class="f-btn"><button>{{t `Test and save`}}</button></span></form>
+<p class="small muted" style="margin:6px 0 0">{{t `Create the key on the server with:`}} <code>sudo cscli bouncers add nodusdns</code></p>
+{{if .Key}}<p class="small" style="margin:8px 0 0" data-reload="30">{{if .Err}}<span class="badge red">{{t .Err}}</span> {{end}}{{t `%d addresses in the list` .Count}}{{if not .At.IsZero}} · {{t `updated`}} {{ago .At}}{{end}}</p>{{end}}
+{{if eq .Firewall 2}}<p class="small" style="margin:8px 0 0"><span class="badge red">{{t `without the firewall bouncer, bans apply to DNS only`}}</span> {{t `The crowdsec-firewall-bouncer service is not running on this server: the panel, SSH and the other ports stay open to banned addresses. See the manual.`}}</p>{{end}}
+<p class="small muted" style="margin:6px 0 0">{{t `Your networks always get through. Clients using a device with an ID get through only if “Also apply to clients using a device with an ID” is unticked in Automatic blocking. nodusDNS receives the list but sends nothing to CrowdSec.`}}</p>
+{{if .Key}}<h3 style="margin:14px 0 6px;font-size:14px">{{t `Banned by CrowdSec on this server right now`}}</h3>
+<div data-reload="30">{{if .Bans}}<div class="scroll"><table class="stack"><thead><tr><th>{{t `Address`}}</th><th>{{t `Reason`}}</th><th>{{t `Time left`}}</th><th></th></tr></thead><tbody>
+{{range .Bans}}<tr><td data-l="{{t `Address`}}"><code>{{.Name}}</code></td>
+<td data-l="{{t `Reason`}}"><code>{{.Scenario}}</code></td>
+<td data-l="{{t `Time left`}}">{{t `%d min` .Left}}</td>
+<td class="n">{{if and $.Data.Me2FA $.Data.CrowdSec.Machine}}<form method="post" action="/settings/security/crowdsec/unblock"><input type="hidden" name="ip" value="{{.Net}}"><button class="ghost">{{t `Unblock`}}</button></form>{{end}}</td></tr>{{end}}
+</tbody></table></div>{{if .BansMore}}<p class="small muted" style="margin:4px 0 0">{{t `and %d more` .BansMore}}</p>{{end}}{{else}}<p class="small muted" style="margin:0">{{t `None.`}}</p>{{end}}</div>
+<p class="small muted" style="margin:6px 0 0">{{t `Only bans decided on this server; community bans are only counted.`}}{{if not .Machine}} {{t `To unblock from the panel, save the machine credential below.`}}{{else if not $.Data.Me2FA}} {{t `Unblock is available only to users with two-step verification turned on.`}}{{end}}</p>
+<form method="post" action="/settings/security/crowdsec/unblock" class="recform" style="margin-top:8px">
+<label><span>{{t `Unblock an address`}}</span><input type="text" name="ip" size="22" required autocapitalize="off" spellcheck="false" placeholder="203.0.113.5"></label>
+<span class="f-btn"><button class="ghost"{{if not (and $.Data.Me2FA .Machine)}} disabled{{end}}>{{t `Unblock`}}</button></span>{{if not $.Data.Me2FA}}<a class="small" style="align-self:center" href="/account#two-step">{{t `Turn on two-step verification`}}</a>{{end}}</form>
+<h3 style="margin:14px 0 6px;font-size:14px">{{t `Unblock from the panel`}} <span class="muted small">{{t `(optional)`}}</span></h3>
+<form method="post" action="/settings/security/crowdsec/machine" class="recform">
+<label><span>{{t `Machine name`}}</span><input type="text" name="machine" value="{{.Machine}}" size="16" autocapitalize="off" spellcheck="false" placeholder="nodusdns"></label>
+<label><span>{{t `Password`}}</span><input type="password" name="password" autocomplete="off" size="26" placeholder="{{if .Machine}}{{t `saved: leave empty`}}{{end}}"></label>
+<span class="f-btn"><button>{{t `Test and save`}}</button></span>{{if .Machine}}<span class="f-btn"><button class="ghost" name="remove" value="1">{{t `Remove#alt`}}</button></span>{{end}}</form>
+<p class="small muted" style="margin:6px 0 0">{{t `The key above can only read bans; removing them needs a second credential, created on the server with:`}} <code>sudo cscli machines add nodusdns --auto -f -</code>. {{t `It is stored encrypted, like the key above, and never sent back to the page; anyone who got into the panel as an administrator with two-step verification could remove bans. Every unblock leaves a line in the log.`}}</p>{{end}}{{end}}
+</section>{{end}}
+
+<section class="panel">
+<header><h2>{{t `Protections`}} {{help "settings#protections"}}</h2></header>
+<div class="rows">
+<div class="row" id="anti-bypass"><span><b>{{t `Anti-bypass protection`}}</b><span class="sub">{{t `Blocks public encrypted DNS, VPNs, Tor and proxies; tells Firefox not to use its own DNS and turns off iCloud Private Relay. Recommended with children and teenagers. A work VPN may stop working: add its domain to the exceptions.`}}</span></span>
+<form method="post" action="/settings/security/anti-bypass"><input type="hidden" name="on" value="{{if .AntiBypass}}0{{else}}1{{end}}">
+<label class="switch"><input type="checkbox" {{if .AntiBypass}}checked{{end}} data-autosubmit aria-label="{{t `Anti-bypass protection`}}"><span></span></label></form></div>
+<div class="row"><span><b>{{t `Trackers hidden behind an alias`}}</b><span class="sub">{{t `Also blocks names that look like the site's but are an alias (CNAME) to a blocked domain, for example metrics.site.com → tracker.com.`}}</span></span>
+<form method="post" action="/settings/option"><input type="hidden" name="k" value="cname"><input type="hidden" name="on" value="{{if .CNAME}}0{{else}}1{{end}}">
+<label class="switch"><input type="checkbox" {{if .CNAME}}checked{{end}} data-autosubmit aria-label="{{t `Trackers hidden behind an alias`}}"><span></span></label></form></div>
+<div class="row"><span><b>{{t `DNS rebinding protection`}}</b><span class="sub">{{t `Discards answers from public sites pointing to home addresses (10.x, 192.168.x, 127.x…): a malicious site cannot reach your router or NAS through the browser.`}}</span></span>
+<form method="post" action="/settings/option"><input type="hidden" name="k" value="rebind"><input type="hidden" name="on" value="{{if .Rebind}}0{{else}}1{{end}}">
+<label class="switch"><input type="checkbox" {{if .Rebind}}checked{{end}} data-autosubmit aria-label="{{t `DNS rebinding protection`}}"><span></span></label></form></div>
+</div>
+<form method="post" action="/settings/rebind" style="margin-top:10px">
+<label class="small" for="rebind-ok"><b>{{t `Domains that may answer with home IPs`}}</b> {{t `(one per line, subdomains included)`}}</label>
+<textarea id="rebind-ok" name="domains" rows="3" style="width:100%;margin-top:4px" placeholder="{{t `e.g. mynas.dyndns.org`}}">{{.RebindOK}}</textarea>
+<p class="small muted" style="margin:4px 0 8px">{{t `Always allowed: local zones, conditional forwarding, single names, blocklist exceptions and`}} {{range $i, $d := .RebindDefaults}}{{if $i}}, {{end}}{{$d}}{{end}}.</p>
+<button>{{t `Save exceptions`}}</button></form>
+</section>
+
+<section class="panel" id="client">
+<header><h2>{{t `Unknown clients`}} {{help "settings#unknown-clients"}}</h2></header>
+<form method="post" action="/settings/client" class="formrow" style="margin-top:0">
+<label for="cl-max">{{t `Alert above`}}</label>
+<input type="number" id="cl-max" name="max" min="0" max="100000" value="{{.UnknownMax}}" style="width:90px">
+<span>{{t `unrecognised clients in 24 hours (0 = never)`}}</span>
+<label><input type="checkbox" name="list" value="1"{{if .ListClients}} checked{{end}}> {{t `list detected ones in Devices`}}</label>
+<label><input type="checkbox" name="top" value="1"{{if .TopClients}} checked{{end}}> {{t `show the most active clients on the Dashboard`}}</label>
+<button>{{t `Save`}}</button></form>
+<p class="small muted" style="margin:6px 0 0">{{t `Recognised clients are the ones in Devices. Count, list and ranking are kept only in memory and disappear on restart. Clients on another network using IPv6 are counted per network (/64), not per address.`}}</p>
+<form method="post" action="/settings/id-addresses" class="formrow">
+<label for="id-addrs">{{t `Alert when a device comes from`}}</label>
+<input type="number" id="id-addrs" name="max" min="0" max="100" value="{{.IDAddrsMax}}" style="width:90px">
+<span>{{t `different addresses in 24 hours (0 = never)`}}</span>
+<button>{{t `Save`}}</button></form>
+<p class="small muted" style="margin:6px 0 0">{{t `Default 5. If a device's personal address (ID) ends up with someone else, they use it from different networks: the alert goes to the channels in Alerts, at most one a day per device. A phone moving between home and 4G changes address often: raise the threshold if you get useless alerts. Only fingerprints of the addresses are kept, in memory.`}}</p>
+</section>
+
+<section class="panel">
+<header><h2>{{t `Panel login`}} {{help "settings#panel-login"}}</h2></header>
+<form method="post" action="/settings/security/login" class="formrow" style="margin-top:0">
+<label for="login-tries">{{t `Wrong attempts before blocking`}}</label>
+<input type="number" id="login-tries" name="tries" min="3" max="50" value="{{.LoginTries}}" style="width:90px">
+<label for="login-wait">{{t `Longest block (minutes)`}}</label>
+<input type="number" id="login-wait" name="wait" min="1" max="1440" value="{{.LoginWait}}" style="width:90px">
+<label for="login-repeat">{{t `Long block from block no.`}}</label>
+<input type="number" id="login-repeat" name="repeat" min="0" max="20" value="{{.LoginRepeat}}" style="width:70px">
+<label for="login-long">{{t `for hours`}}</label>
+<input type="number" id="login-long" name="long" min="1" max="720" value="{{.LoginLong}}" style="width:80px">
+<button>{{t `Save`}}</button></form>
+<p class="small muted" style="margin:6px 0 0">{{t `The block starts at 1 minute and doubles with each error up to the maximum. It applies to user name and address. Defaults: 5 attempts, 30 minutes.`}}</p>
+<p class="small muted" style="margin:4px 0 0">{{t `If the same address is blocked several times in 24 hours (default: at the 3rd block), with CrowdSec on CrowdSec bans it on all ports; without it, nodusDNS blocks it for the chosen hours (default 24). 0 = never. Your networks are never blocked for long.`}}</p>
+<form method="post" action="/settings/security/2fa" class="formrow" id="two-step">
+<label for="twofa">{{t `Two-step verification`}}</label>
+<select id="twofa" name="mode">
+<option value=""{{if eq .TwoFA ""}} selected{{end}}>{{t `each user decides`}}</option>
+<option value="admin"{{if eq .TwoFA "admin"}} selected{{end}}>{{t `required for administrators`}}</option>
+<option value="all"{{if eq .TwoFA "all"}} selected{{end}}>{{t `required for everyone`}}</option></select>
+<button>{{t `Save`}}</button>{{if not .Me2FA}} <a href="/account#two-step">{{t `Turn it on for your account`}}</a>{{end}}</form>
+<p class="small muted" style="margin:6px 0 0">{{t `Besides the password, a code from the phone is needed. Recommended if the panel is reachable from the Internet. Does not apply to API tokens.`}}</p>
+</section>
+
+<section class="panel" id="token">
+<header><h2>{{t `API tokens`}} {{help "settings#api-tokens"}}</h2><p>{{t `to connect other programs, such as Home Assistant`}} · <a href="/manual/api">{{t `Manual`}}</a></p></header>
+{{if .Tokens}}<div class="scroll"><table class="stack"><thead><tr><th>{{t `Name`}}</th><th>{{t `Type`}}</th><th>{{t `Created`}}</th><th>{{t `Last used`}}</th><th></th></tr></thead><tbody>
+{{range .Tokens}}<tr><td data-l="{{t `Name`}}"><b>{{.Name}}</b></td><td data-l="{{t `Type`}}">{{if .Full}}{{t `full`}}{{else}}{{t `read only`}}{{end}}</td><td data-l="{{t `Created`}}">{{.Created.Format "02/01/2006"}}</td><td data-l="{{t `Last used`}}">{{ago .Used}}</td>
+<td class="n"><form method="post" action="/settings/security/token/revoke" data-confirm="{{t `Revoke the token %s? The program using it will stop working.` .Name}}"><input type="hidden" name="id" value="{{.ID}}"><button class="danger icon">{{t `Revoke`}}</button></form></td></tr>{{end}}
+</tbody></table></div>{{end}}
+<form method="post" action="/settings/security/token" class="recform" data-nofetch>
+<label><span>{{t `Name`}}</span><input type="text" name="name" maxlength="64" size="20" required placeholder="{{t `e.g. Home Assistant`}}"></label>
+<label><span>{{t `Type`}}</span><select name="full"><option value="0">{{t `read only`}}</option><option value="1">{{t `full`}}</option></select></label>
+<span class="f-btn"><button>{{t `Create token`}}</button></span></form>
+<p class="small muted" style="margin:6px 0 0">{{t `"Full" can also pause blocking and change blocks, exceptions, services and lists. No token can touch users, networks, certificates or backups.`}}</p>
+<h3 style="margin:16px 0 4px">Home Assistant</h3>
+<p class="small" style="margin:0 0 8px">{{t `Integration with sensors (queries, blocked, problems) and switches (blocking pause, services). Copy the folder from the zip into the config folder of Home Assistant, restart it and add the nodusDNS integration with the address of this panel and a token.`}} <a href="/manual/api#home-assistant">{{t `Manual`}}</a></p>
+<p style="margin:0"><a class="btn" href="/settings/security/homeassistant.zip" download>{{t `Download the integration`}}</a></p>
+</section>
+{{end}}{{end}}

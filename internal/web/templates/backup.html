@@ -1,0 +1,50 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Settings`}}</h1>
+<p class="lead">{{t `A copy of the settings: lists, exceptions, services, resolution, local zones, devices and daily totals. Downloaded lists are not needed, they download again by themselves.`}}</p>
+{{template "settabs" $}}
+
+<div class="cols">
+<section class="panel">
+<header><h2>{{t `Download a backup`}} {{help "settings#backup"}}</h2></header>
+<form method="get" action="/settings/backup/download">
+<label class="inline-check" style="margin-top:0"><input type="checkbox" name="secrets" value="1">
+<span>{{t `Accounts and certificates too`}} <span class="sub">{{t `Contains the DNS providers' tokens, the certificate's private key and the key that opens the encrypted credentials (CrowdSec and two-step verification): keep it safe. Without it, after restoring on another server the certificate must be requested again, the CrowdSec credentials must be entered again and two-step verification must be removed from the server.`}}</span></span></label>
+<p style="margin:10px 0 0"><button>{{t `Download`}}</button></p>
+</form>
+</section>
+
+<section class="panel">
+<header><h2>{{t `Restore`}} {{help "settings#backup"}}</h2></header>
+<form method="post" action="/settings/backup/restore" enctype="multipart/form-data" data-confirm="{{t `The current settings will be replaced (I save a copy on the server first). The server will restart. Continue?`}}">
+<input type="file" name="file" accept=".gz,.tar.gz,application/gzip" required style="display:block;margin:0 0 8px">
+<button>{{t `Restore`}}</button>
+</form>
+<p class="small muted" style="margin:8px 0 0">{{t `Before restoring I save a copy of the current state below, so you can go back. DNS keeps answering during the restart.`}}</p>
+</section>
+</div>
+
+<section class="panel">
+<header><h2>{{t `Export and import the filters`}} {{help "settings#backup"}}</h2><p>{{t `a readable file (JSON), to copy the filters to another nodusDNS`}}</p></header>
+<p class="small muted" style="margin:0 0 8px">{{t `Contains lists, blocks, exceptions, rules, services, safe search and block page. No accounts, devices, zones or certificates: the backup is for those.`}}</p>
+<div class="cols">
+<div><a class="btn" href="/settings/backup/filters" download>{{t `Export the filters`}}</a></div>
+<form method="post" action="/settings/backup/filters" enctype="multipart/form-data">
+<input type="file" name="file" accept=".json,application/json" required style="display:block;margin:0 0 8px">
+<label class="inline-check" style="margin:0 0 8px"><input type="checkbox" name="replace" value="1"><span>{{t `Replace the current filters`}} <span class="sub">{{t `Without it, the entries in the file are added to the ones you have. In any case I save a copy on the server first.`}}</span></span></label>
+<button>{{t `Import`}}</button></form>
+</div>
+</section>
+
+<section class="panel">
+<header><h2>{{t `Copies on the server`}}</h2><p>{{t `one per day, the last 7 are kept · in /var/lib/nodusdns/backups, readable only by the service`}}</p>
+<form method="post" action="/settings/backup/now"><button class="ghost">{{t `Make a copy now`}}</button></form></header>
+{{if .Files}}<div class="scroll"><table class="stack"><thead><tr><th>{{t `Date`}}</th><th>{{t `Size`}}</th><th></th></tr></thead><tbody>
+{{range .Files}}<tr><td data-l="{{t `Date`}}"><b>{{.ModTime.Format "02/01/2006 15:04"}}</b>{{with .Note}} <span class="badge">{{t .}}</span>{{end}}</td>
+<td data-l="{{t `Size`}}">{{kb .Size}}</td>
+<td class="n"><a class="btn ghost" href="/settings/backup/copies/{{.Name}}">{{t `Download`}}</a>
+<form method="post" action="/settings/backup/restore" style="display:inline" data-confirm="{{t `Restore the copy of %s? The server will restart.` (.ModTime.Format "02/01/2006 15:04")}}"><input type="hidden" name="name" value="{{.Name}}"><button class="ghost">{{t `Restore`}}</button></form></td></tr>
+{{end}}</tbody></table></div>
+{{else}}<p class="empty-note">{{t `No copies yet: the first one comes a few minutes after startup.`}}</p>{{end}}
+<p class="small muted" style="margin:8px 0 0">{{t `Copies on the server do not protect against a broken disk: download one now and then and keep it elsewhere.`}}</p>
+</section>
+{{end}}{{end}}

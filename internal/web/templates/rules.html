@@ -1,0 +1,32 @@
+{{define "content"}}{{with .Data}}
+<h1>{{t `Blocklist`}}</h1>
+<p class="lead">{{t `Blocks, exceptions and rules written by you: they apply to the whole network and are active within 30 seconds.`}}</p>
+{{template "blocktabs" $}}
+<div class="cols">
+<section class="panel">
+<header><h2>{{t `Personal blocks`}} {{help "blocklist#personal-blocks-and-exceptions"}}</h2></header>
+<div class="chips">{{range .Block}}<span class="chip">{{.}}<form method="post" action="/custom/delete" class="inline"><input type="hidden" name="kind" value="block"><input type="hidden" name="domain" value="{{.}}"><button aria-label="{{t `Remove %s` .}}">{{t `×`}}</button></form></span>{{else}}<span class="empty-note">{{t `None.`}}</span>{{end}}</div>
+<form method="post" action="/custom/add" class="formrow"><input type="hidden" name="kind" value="block">
+<input type="text" id="block-add" name="domains" placeholder="{{t `e.g. doubleclick.net`}}" style="flex:1" autocapitalize="off"><button>{{t `Block`}}</button></form>
+</section>
+<section class="panel">
+<header><h2>{{t `Exceptions`}} {{help "blocklist#which-rule-wins"}}</h2><p>{{t `They win over everything else`}}</p></header>
+<div class="chips">{{range .Allow}}<span class="chip">{{.}}<form method="post" action="/custom/delete" class="inline"><input type="hidden" name="kind" value="allow"><input type="hidden" name="domain" value="{{.}}"><button aria-label="{{t `Remove %s` .}}">{{t `×`}}</button></form></span>{{else}}<span class="empty-note">{{t `None.#f`}}</span>{{end}}</div>
+<form method="post" action="/custom/add" class="formrow"><input type="hidden" name="kind" value="allow">
+<input type="text" id="allow-add" name="domains" placeholder="{{t `e.g. vpn.work.com`}}" style="flex:1" autocapitalize="off"><button>{{t `Allow`}}</button></form>
+</section>
+</div>
+<section class="panel">
+<header><h2>{{t `Personal rules`}} {{help "blocklist#adblock-rules"}}</h2><p>{{t `AdBlock syntax, one per line`}}</p></header>
+<form method="post" action="/blocklist/rules">
+<textarea name="rules" rows="6" spellcheck="false" autocapitalize="off" style="font-family:ui-monospace,monospace" placeholder="||example.com^&#10;@@||shop.example.com^&#10;||ads*.example.net^&#10;/^ads?[0-9]+\./">{{.Rules}}</textarea>
+<p style="margin:8px 0 0"><button>{{t `Save`}}</button></p></form>
+<ul class="small muted" style="margin:8px 0 0;padding-left:18px">
+<li><code>||example.com^</code> {{t `blocks the domain and its subdomains`}}</li>
+<li><code>@@||shop.example.com^</code> {{t `allows it, even if it is in a list`}}</li>
+<li><code>||ads*.example.net^</code> {{t `with * in place of any text`}}</li>
+<li><code>/^ads?[0-9]+\./</code> {{t `regular expression on the domain name`}}</li>
+</ul>
+<p class="small muted" style="margin:6px 0 0">{{t `Who wins, in order: your exceptions, your blocks and the services, the exceptions (@@) in the lists, the lists. At most 2000 rules with * or regular expressions, lists included.`}}</p>
+</section>
+{{end}}{{end}}
