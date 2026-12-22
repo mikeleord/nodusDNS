@@ -219,14 +219,14 @@ Lo script capisce da solo l'architettura e scarica il pacchetto giusto. Prima
 di installare controlla `SHA256SUMS`.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.1/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.2/install.sh | sudo bash
 ```
 
 Le opzioni vanno dopo `-s --`. Per esempio, per accettare tutti i valori
 predefiniti senza domande:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.1/install.sh | sudo bash -s -- --yes
+curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.2/install.sh | sudo bash -s -- --yes
 ```
 
 ### Scaricare, controllare, lanciare
@@ -234,23 +234,23 @@ curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.1/in
 Questo modo permette di leggere lo script prima di lanciarlo:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.1/install.sh
+curl -fsSLO https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.2/install.sh
 less install.sh
 sudo bash install.sh
 ```
 
 Puoi anche scaricare a mano il pacchetto e controllarlo. Prendi questi file
-dalla pagina della release `v0.1.0-beta.1`:
+dalla pagina della release `v0.1.0-beta.2`:
 
-- `nodusdns-v0.1.0-beta.1-linux-amd64.tar.gz` (oppure `…-linux-arm64.tar.gz`);
+- `nodusdns-v0.1.0-beta.2-linux-amd64.tar.gz` (oppure `…-linux-arm64.tar.gz`);
 - `SHA256SUMS`.
 
 Poi:
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
-tar xzf nodusdns-v0.1.0-beta.1-linux-amd64.tar.gz
-cd nodusdns-v0.1.0-beta.1-linux-amd64
+tar xzf nodusdns-v0.1.0-beta.2-linux-amd64.tar.gz
+cd nodusdns-v0.1.0-beta.2-linux-amd64
 sudo bash install.sh
 ```
 
@@ -462,7 +462,7 @@ sudo bash install.sh --uninstall --purge    # cancella anche /etc/nodusdns e /va
 oppure senza pacchetto:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.1/install.sh | sudo bash -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.2/install.sh | sudo bash -s -- --uninstall
 ```
 
 ## Problemi comuni
@@ -557,7 +557,7 @@ Serve Go 1.26.
 ```bash
 go test ./...                       # test (compila anche i plugin di esempio)
 bash deploy/build.sh                # crea ./nodusdns
-bash deploy/release.sh v0.1.0-beta.1   # crea dist/: binari amd64 e arm64, tar.gz, SHA256SUMS
+bash deploy/release.sh v0.1.0-beta.2   # crea dist/: binari amd64 e arm64, tar.gz, SHA256SUMS
 bash test/instance.sh start            # istanza di prova senza sudo, su porte alte
 ```
 

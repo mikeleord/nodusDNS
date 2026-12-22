@@ -2,7 +2,7 @@
 # nodusDNS Community: one-command install (Debian/Ubuntu, systemd).
 # Options and what it does: bash install.sh --help
 #
-#   curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.1/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.2/install.sh | sudo bash
 #
 # Everything is inside main(), called on the last line: with curl | bash the
 # script is read entirely before starting, and apt/dpkg read from
@@ -11,7 +11,7 @@ set -euo pipefail
 
 main() {
 
-VERSION=v0.1.0-beta.1
+VERSION=v0.1.0-beta.2
 RELEASE_BASE=https://github.com/mikeleord/nodusDNS/releases/download
 PDNS_KEY_URL=https://repo.powerdns.com/FD380FBB-pub.asc
 PDNS_KEY_FPR=9FAAA5577E8FCF62093D036C1B0C6205FD380FBB
@@ -141,7 +141,7 @@ nodusDNS Community: one-command install (Debian/Ubuntu, systemd).
   sudo bash install.sh --uninstall [--purge]
 
 Without the package, in one line (downloads and verifies the right release, amd64 or arm64):
-  curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.1/install.sh | sudo bash
+  curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.2/install.sh | sudo bash
   curl -fsSL .../install.sh | sudo bash -s -- --yes     options go after "-s --"
 
 Options: --dns-ip IP  --http-port N (80)  --https-port N (443)  --dns-port N (53)

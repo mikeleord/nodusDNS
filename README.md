@@ -220,14 +220,14 @@ The script detects the architecture and downloads the right package. It
 checks `SHA256SUMS` before installing.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.1/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.2/install.sh | sudo bash
 ```
 
 Options go after `-s --`. For example, to accept all the defaults without
 questions:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.1/install.sh | sudo bash -s -- --yes
+curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.2/install.sh | sudo bash -s -- --yes
 ```
 
 ### Download, check, run
@@ -235,23 +235,23 @@ curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.1/in
 This way you can read the script before running it:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.1/install.sh
+curl -fsSLO https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.2/install.sh
 less install.sh
 sudo bash install.sh
 ```
 
 You can also download the package by hand and check it. Take these files
-from the `v0.1.0-beta.1` release page:
+from the `v0.1.0-beta.2` release page:
 
-- `nodusdns-v0.1.0-beta.1-linux-amd64.tar.gz` (or `…-linux-arm64.tar.gz`);
+- `nodusdns-v0.1.0-beta.2-linux-amd64.tar.gz` (or `…-linux-arm64.tar.gz`);
 - `SHA256SUMS`.
 
 Then:
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
-tar xzf nodusdns-v0.1.0-beta.1-linux-amd64.tar.gz
-cd nodusdns-v0.1.0-beta.1-linux-amd64
+tar xzf nodusdns-v0.1.0-beta.2-linux-amd64.tar.gz
+cd nodusdns-v0.1.0-beta.2-linux-amd64
 sudo bash install.sh
 ```
 
@@ -463,7 +463,7 @@ sudo bash install.sh --uninstall --purge    # also deletes /etc/nodusdns and /va
 or without the package:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.1/install.sh | sudo bash -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.2/install.sh | sudo bash -s -- --uninstall
 ```
 
 ## Common problems
@@ -558,7 +558,7 @@ Go 1.26 is required.
 ```bash
 go test ./...                       # tests (also builds the example plugins)
 bash deploy/build.sh                # creates ./nodusdns
-bash deploy/release.sh v0.1.0-beta.1   # creates dist/: amd64 and arm64 binaries, tar.gz, SHA256SUMS
+bash deploy/release.sh v0.1.0-beta.2   # creates dist/: amd64 and arm64 binaries, tar.gz, SHA256SUMS
 bash test/instance.sh start            # test instance without sudo, on high ports
 ```
 
