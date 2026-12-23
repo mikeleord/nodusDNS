@@ -499,7 +499,10 @@ func (a *App) userUpdate(w http.ResponseWriter, r *http.Request) {
 			back(w, r, usersPath, "Error: it is the last administrator")
 			return
 		}
-		a.Store.UpdateUser(id, role)
+		if err := a.Store.UpdateUser(id, role); err != nil {
+			back(w, r, usersPath, "Error: "+err.Error())
+			return
+		}
 	}
 	if pw := r.FormValue("password"); pw != "" {
 		if err := auth.CheckPassword(pw, u.Username); err != nil {

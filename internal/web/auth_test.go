@@ -1,9 +1,11 @@
 package web
 
 import (
+	"database/sql"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -191,3 +193,36 @@ func TestUsersAdmin(t *testing.T) {
 }
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+// If the database refuses the new role, the panel says so and changes nothing.
+func TestRoleChangeErrorIsShown(t *testing.T) {
+	e := newEnv(t)
+	id, err := e.app.Store.AddUser(store.User{Username: "granny", Pass: "old-hash", Role: store.RoleViewer})
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", filepath.Join(filepath.Dir(e.app.RecursorConf), "nodusdns.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`CREATE TRIGGER no_role BEFORE UPDATE OF role ON users BEGIN SELECT RAISE(ABORT, 'disk broken'); END`); err != nil {
+		t.Fatal(err)
+	}
+	change := url.Values{"id": {itoa(id)}, "role": {store.RoleAdmin}, "password": {"horse-battery-9"}}
+	if ok, msg := e.post("/settings/users/update", change); ok || !strings.Contains(msg, "disk broken") {
+		t.Errorf("failed role change: ok=%v %q", ok, msg)
+	}
+	if u, _ := e.app.Store.UserByID(id); u.Role != store.RoleViewer || u.Pass != "old-hash" {
+		t.Errorf("the user changed anyway: role %s", u.Role)
+	}
+	if _, err := db.Exec(`DROP TRIGGER no_role`); err != nil {
+		t.Fatal(err)
+	}
+	if ok, msg := e.post("/settings/users/update", change); !ok {
+		t.Errorf("role change: %s", msg)
+	}
+	if u, _ := e.app.Store.UserByID(id); u.Role != store.RoleAdmin {
+		t.Errorf("role not saved: %s", u.Role)
+	}
+}
