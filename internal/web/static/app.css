@@ -189,7 +189,7 @@ code{font-family:ui-monospace,monospace;font-size:12px;background:var(--bg);bord
 .stackform{display:grid;gap:10px}
 .stackform label{display:grid;gap:4px;font-size:13px;font-weight:600}
 .stackform input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-.stackform button{margin-top:4px;padding:9px}
+.stackform button{margin-top:4px;padding:9px;justify-content:center}
 .who{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;font-size:13px;border-top:1px solid var(--line)}
 .who a{font-weight:600;text-decoration:none;color:var(--side-ink)}
 .who button.ghost{color:var(--side-ink);border-color:rgb(255 255 255/.4)}
