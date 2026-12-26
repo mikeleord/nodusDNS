@@ -206,7 +206,7 @@ button.small{font-size:12px;padding:3px 8px}
 .topbar .ed{margin:0 0 0 auto}
 .loginbox .ed{margin:0 0 12px}
 .ed-community{background:#1f8a4c}
-.langpick{display:flex;gap:6px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+form.langpick{display:flex;gap:6px;justify-content:center;margin-top:14px;flex-wrap:wrap}
 .langpick .on{font-weight:800;text-decoration:underline}
 #tip{position:fixed;z-index:50;max-width:min(320px,90vw);padding:6px 9px;border-radius:7px;background:var(--ink);color:var(--panel);font-size:12px;line-height:1.35;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 [data-tip]{cursor:help}
