@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest an improvement or something new
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please look at the [roadmap](https://github.com/mikeleord/nodusDNS/issues/1) and the [existing issues](https://github.com/mikeleord/nodusDNS/issues?q=is%3Aissue) first: it may already be there.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+      description: Describe the situation, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How would you like it to work?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today instead?
+      description: Another program, a workaround, nothing.

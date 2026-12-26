@@ -1,0 +1,73 @@
+name: Bug report
+description: Something does not work as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Before you paste anything, remove passwords, API tokens, your real domain, public IP addresses, device IDs and the names of the sites you visit.
+
+        Security problem? Do not write it here: follow [SECURITY.md](https://github.com/mikeleord/nodusDNS/blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: nodusDNS version
+      description: At the bottom of the panel, or `nodusdns -version` on the server.
+      placeholder: v0.1.0-beta.2
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Server operating system
+      description: Name and version, and whether it is amd64 or arm64.
+      placeholder: Debian 13, amd64
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where is the problem?
+      options:
+        - Installation or update
+        - Panel
+        - Blocklists, services or profiles
+        - Name resolution
+        - Encrypted DNS (DoT, DoH, DoH3, DoQ, DNSCrypt)
+        - Certificates
+        - Backup and restore
+        - Home Assistant or API
+        - Plugins
+        - Translation or manual
+        - Other or not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce it
+      placeholder: |
+        1. Go to Settings › ...
+        2. Press ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Messages from the server
+      description: |
+        If you have them: `sudo journalctl -u nodusdns -n 100`. For the installation, `/var/log/nodusdns-install.log`.
+        Read them before pasting and remove private data.
+      render: text
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Reverse proxy, VPS or home network, the device or browser involved, screenshots.
