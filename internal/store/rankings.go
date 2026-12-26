@@ -52,6 +52,12 @@ func (s *Store) Rankings() ([]RankRow, error) {
 // single transaction. The days in full are emptied first: rows holds all that
 // is left of them. The days earlier than before are removed.
 func (s *Store) SaveRankings(rows []RankRow, full []RankDay, before string) error {
+	// the daily trim and the removal of old days delete names: overwrite the
+	// freed space so they do not stay readable in the file (as DeleteRanking).
+	if _, err := s.db.Exec(`PRAGMA secure_delete=ON`); err != nil {
+		return err
+	}
+	defer s.db.Exec(`PRAGMA secure_delete=OFF`)
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
