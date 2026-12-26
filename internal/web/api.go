@@ -18,6 +18,7 @@ import (
 	"nodusdns/internal/auth"
 	"nodusdns/internal/edition"
 	"nodusdns/internal/filter"
+	"nodusdns/internal/health"
 	"nodusdns/internal/i18n"
 	"nodusdns/internal/store"
 )
@@ -155,6 +156,7 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		ID     string `json:"id"`
 		Name   string `json:"name"`
 		OK     bool   `json:"ok"`
+		Warn   bool   `json:"warn"` // not ok, but only to check
 		Detail string `json:"detail"`
 	}
 	out := struct {
@@ -164,6 +166,9 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		Domains  int           `json:"domains"`
 		Updating bool          `json:"updating"`
 		Checks   []check       `json:"checks"`
+		// null = no certificate, or space that cannot be read
+		CertExpires *time.Time `json:"cert_expires"`
+		DiskFree    *uint64    `json:"disk_free"` // bytes, in the data folder
 	}{Version: edition.Version, OK: true, Pause: a.pauseState(), Checks: []check{}}
 	st := a.Filter.Status()
 	out.Domains, out.Updating = st.BlockKeys, st.Running
@@ -171,8 +176,16 @@ func (a *App) apiStatus(w http.ResponseWriter, r *http.Request) {
 		cs, _ := a.Health.Checks()
 		for _, c := range cs {
 			out.OK = out.OK && (c.OK || c.Warn)
-			out.Checks = append(out.Checks, check{c.ID, c.Name, c.OK, c.Detail})
+			out.Checks = append(out.Checks, check{c.ID, c.Name, c.OK, c.Warn, c.Detail})
 		}
+	}
+	if a.Certs != nil {
+		if c := a.Certs.Current(); c.OK {
+			out.CertExpires = apiTime(c.NotAfter)
+		}
+	}
+	if free, _, err := health.DiskFree(a.Listen.Dir); err == nil {
+		out.DiskFree = &free
 	}
 	apiJSON(w, http.StatusOK, out)
 }

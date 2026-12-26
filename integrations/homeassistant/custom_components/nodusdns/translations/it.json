@@ -39,11 +39,13 @@
         "title": "Opzioni nodusDNS",
         "data": {
           "scan_interval": "Aggiorna ogni",
-          "pause_minutes": "Durata della pausa dell'interruttore Blocco"
+          "pause_minutes": "Durata della pausa dell'interruttore Blocco",
+          "services": "Servizi da avere come interruttori"
         },
         "data_description": {
           "scan_interval": "Ogni quanto Home Assistant legge i dati di nodusDNS.",
-          "pause_minutes": "Spegnendo l'interruttore Blocco il blocco si sospende per questo tempo, poi si riattiva da solo."
+          "pause_minutes": "Spegnendo l'interruttore Blocco il blocco si sospende per questo tempo, poi si riattiva da solo.",
+          "services": "Per ogni servizio scelto nasce un interruttore \"Blocca ...\". Gli altri non compaiono."
         }
       }
     }
@@ -62,11 +64,243 @@
       "health": {
         "name": "Problemi",
         "state_attributes": {
+          "level": {
+            "name": "Livello",
+            "state": {
+              "ok": "A posto",
+              "warning": "Da controllare",
+              "failure": "Guasto"
+            }
+          },
           "failed": {
             "name": "Controlli non riusciti"
           },
           "lists_updating": {
             "name": "Liste in aggiornamento"
+          }
+        }
+      },
+      "check_backup": {
+        "name": "Backup",
+        "state_attributes": {
+          "level": {
+            "name": "Livello",
+            "state": {
+              "ok": "A posto",
+              "warning": "Da controllare",
+              "failure": "Guasto"
+            }
+          },
+          "detail": {
+            "name": "Dettaglio"
+          }
+        }
+      },
+      "check_cert": {
+        "name": "Certificato",
+        "state_attributes": {
+          "level": {
+            "name": "Livello",
+            "state": {
+              "ok": "A posto",
+              "warning": "Da controllare",
+              "failure": "Guasto"
+            }
+          },
+          "detail": {
+            "name": "Dettaglio"
+          }
+        }
+      },
+      "check_crowdsec": {
+        "name": "CrowdSec",
+        "state_attributes": {
+          "level": {
+            "name": "Livello",
+            "state": {
+              "ok": "A posto",
+              "warning": "Da controllare",
+              "failure": "Guasto"
+            }
+          },
+          "detail": {
+            "name": "Dettaglio"
+          }
+        }
+      },
+      "check_ddns": {
+        "name": "Nomi DDNS",
+        "state_attributes": {
+          "level": {
+            "name": "Livello",
+            "state": {
+              "ok": "A posto",
+              "warning": "Da controllare",
+              "failure": "Guasto"
+            }
+          },
+          "detail": {
+            "name": "Dettaglio"
+          }
+        }
+      },
+      "check_disk": {
+        "name": "Spazio su disco",
+        "state_attributes": {
+          "level": {
+            "name": "Livello",
+            "state": {
+              "ok": "A posto",
+              "warning": "Da controllare",
+              "failure": "Guasto"
+            }
+          },
+          "detail": {
+            "name": "Dettaglio"
+          }
+        }
+      },
+      "check_dnsdist": {
+        "name": "DNS per i dispositivi (dnsdist)",
+        "state_attributes": {
+          "level": {
+            "name": "Livello",
+            "state": {
+              "ok": "A posto",
+              "warning": "Da controllare",
+              "failure": "Guasto"
+            }
+          },
+          "detail": {
+            "name": "Dettaglio"
+          }
+        }
+      },
+      "check_doh_panel": {
+        "name": "DoH dalla pagina",
+        "state_attributes": {
+          "level": {
+            "name": "Livello",
+            "state": {
+              "ok": "A posto",
+              "warning": "Da controllare",
+              "failure": "Guasto"
+            }
+          },
+          "detail": {
+            "name": "Dettaglio"
+          }
+        }
+      },
+      "check_forwarder": {
+        "name": "Forwarder DoH e DoQ",
+        "state_attributes": {
+          "level": {
+            "name": "Livello",
+            "state": {
+              "ok": "A posto",
+              "warning": "Da controllare",
+              "failure": "Guasto"
+            }
+          },
+          "detail": {
+            "name": "Dettaglio"
+          }
+        }
+      },
+      "check_internet": {
+        "name": "Risoluzione dei nomi su Internet",
+        "state_attributes": {
+          "level": {
+            "name": "Livello",
+            "state": {
+              "ok": "A posto",
+              "warning": "Da controllare",
+              "failure": "Guasto"
+            }
+          },
+          "detail": {
+            "name": "Dettaglio"
+          }
+        }
+      },
+      "check_lists": {
+        "name": "Blocklist",
+        "state_attributes": {
+          "level": {
+            "name": "Livello",
+            "state": {
+              "ok": "A posto",
+              "warning": "Da controllare",
+              "failure": "Guasto"
+            }
+          },
+          "detail": {
+            "name": "Dettaglio"
+          }
+        }
+      },
+      "check_query_log": {
+        "name": "Registro delle richieste",
+        "state_attributes": {
+          "level": {
+            "name": "Livello",
+            "state": {
+              "ok": "A posto",
+              "warning": "Da controllare",
+              "failure": "Guasto"
+            }
+          },
+          "detail": {
+            "name": "Dettaglio"
+          }
+        }
+      },
+      "check_quic": {
+        "name": "DoQ, DoH3 e DNSCrypt",
+        "state_attributes": {
+          "level": {
+            "name": "Livello",
+            "state": {
+              "ok": "A posto",
+              "warning": "Da controllare",
+              "failure": "Guasto"
+            }
+          },
+          "detail": {
+            "name": "Dettaglio"
+          }
+        }
+      },
+      "check_recursor": {
+        "name": "Recursor",
+        "state_attributes": {
+          "level": {
+            "name": "Livello",
+            "state": {
+              "ok": "A posto",
+              "warning": "Da controllare",
+              "failure": "Guasto"
+            }
+          },
+          "detail": {
+            "name": "Dettaglio"
+          }
+        }
+      },
+      "check_stats": {
+        "name": "Statistiche da dnsdist",
+        "state_attributes": {
+          "level": {
+            "name": "Livello",
+            "state": {
+              "ok": "A posto",
+              "warning": "Da controllare",
+              "failure": "Guasto"
+            }
+          },
+          "detail": {
+            "name": "Dettaglio"
           }
         }
       }
@@ -97,6 +331,44 @@
       },
       "version": {
         "name": "Versione"
+      },
+      "queries_24h": {
+        "name": "Richieste ultime 24 ore",
+        "unit_of_measurement": "richieste"
+      },
+      "blocked_24h": {
+        "name": "Richieste bloccate ultime 24 ore",
+        "unit_of_measurement": "richieste"
+      },
+      "blocked_pct_24h": {
+        "name": "Quota bloccata ultime 24 ore"
+      },
+      "top_domain": {
+        "name": "Dominio più richiesto"
+      },
+      "top_blocked_domain": {
+        "name": "Dominio più bloccato"
+      },
+      "blocked_services": {
+        "name": "Servizi bloccati",
+        "unit_of_measurement": "servizi"
+      },
+      "open_problems": {
+        "name": "Problemi aperti",
+        "unit_of_measurement": "problemi"
+      },
+      "lists_updated": {
+        "name": "Liste aggiornate"
+      },
+      "lists_failed": {
+        "name": "Liste con errori",
+        "unit_of_measurement": "liste"
+      },
+      "cert_days": {
+        "name": "Il certificato scade tra"
+      },
+      "disk_free": {
+        "name": "Spazio libero su disco"
       }
     },
     "switch": {

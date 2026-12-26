@@ -31,7 +31,7 @@ func TestZip(t *testing.T) {
 		have[f.Name], _ = io.ReadAll(rc)
 		rc.Close()
 	}
-	for _, n := range []string{"__init__.py", "manifest.json", "config_flow.py", "translations/it.json", "translations/en.json", "translations/ro.json"} {
+	for _, n := range []string{"__init__.py", "manifest.json", "config_flow.py", "brand/icon.png", "translations/it.json", "translations/en.json", "translations/ro.json"} {
 		if have["custom_components/nodusdns/"+n] == nil {
 			t.Errorf("missing %s", n)
 		}

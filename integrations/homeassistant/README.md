@@ -14,15 +14,19 @@ Then: Settings › Devices & services › *Add integration* › **nodusDNS**, wi
 
 | Entity | Token |
 |---|---|
-| Queries, Blocked queries, Blocked share, Blocklist domains, Paused until, Version | read only |
-| Problems (binary sensor) | read only |
+| Queries, Blocked queries, Blocked share: since the start and in the last 24 hours | read only |
+| Problems (binary sensor, warnings included), Open problems, and one binary sensor per health check | read only |
+| Certificate expires in, Free disk space (nodusDNS v0.1.0-beta.3 or later) | read only |
+| Blocklist domains, Blocklists updated, Blocklists with errors, Blocked services | read only |
+| Most requested domain, Most blocked domain (disabled at first: they put names of sites in the history) | read only |
+| Paused until, Version | read only |
 | Blocking (off = pause of 5, 30 or 60 minutes) | full |
-| Block *service* (one per service, disabled at first) | full |
+| Block *service* (only the services chosen in the options) | full |
 | Reload blocklists (button) | full |
 
 Actions: `nodusdns.pause` (`config_entry_id`, `minutes`: 5, 30, 60) and `nodusdns.resume`.
 
-The options (the integration's gear icon) set how often the data is read (30 s by default) and the pause length of the Blocking switch.
+The options (the integration's gear icon) set how often the data is read (30 s by default), the pause length of the Blocking switch and, with a full token, the services to have as switches. Lists and services are read every 5 minutes, or at every read when there are service switches.
 
 ## Privacy
 

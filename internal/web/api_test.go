@@ -41,6 +41,8 @@ func TestAPI(t *testing.T) {
 	}{
 		{"", "GET", "status", "", 401, "unauthorized"},
 		{ro, "GET", "status", "", 200, `"paused":false`},
+		{ro, "GET", "status", "", 200, `"ok":false,"warn":true,"detail":"starting: to look at"`},
+		{ro, "GET", "status", "", 200, `"cert_expires":null,"disk_free":`},
 		{ro, "GET", "token", "", 200, `{"name":"reader","full":false}`},
 		{rw, "GET", "token", "", 200, `{"name":"full","full":true}`},
 		{ro, "GET", "stats", "", 200, `"all":2`},
@@ -70,6 +72,10 @@ func TestAPI(t *testing.T) {
 		if strings.Contains(body, "secret-phone") {
 			t.Errorf("%s: the device ID must not come out", c.path)
 		}
+	}
+
+	if _, body := call(ro, "GET", "/api/v1/status", ""); strings.Contains(body, `"disk_free":null`) {
+		t.Errorf("free space missing: %s", body)
 	}
 
 	// the panel cookie is not enough for the API, the token does not open the panel

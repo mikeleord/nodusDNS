@@ -10,6 +10,7 @@ from yarl import URL
 
 from homeassistant.config_entries import (
     ConfigEntry,
+    ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
     OptionsFlow,
@@ -20,6 +21,7 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -33,6 +35,7 @@ from .api import TokenInfo, NodusDNSAuthError, NodusDNSError
 from .const import (
     CONF_PAUSE_MINUTES,
     CONF_SCAN_INTERVAL,
+    CONF_SERVICES,
     DEFAULT_PAUSE_MINUTES,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -137,19 +140,21 @@ class NodusDNSConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class NodusDNSOptionsFlow(OptionsFlow):
-    """How often to read the data and how long the switch pause lasts."""
+    """How often to read, how long the switch pause lasts, which services to have."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        opts = self.config_entry.options
         if user_input is not None:
             return self.async_create_entry(
                 data={
+                    **opts,
+                    **user_input,
                     CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
                     CONF_PAUSE_MINUTES: int(user_input[CONF_PAUSE_MINUTES]),
                 }
             )
-        opts = self.config_entry.options
         schema = vol.Schema(
             {
                 vol.Required(
@@ -176,4 +181,27 @@ class NodusDNSOptionsFlow(OptionsFlow):
                 ),
             }
         )
+        # the services only with a full token and nodusDNS connected
+        entry = self.config_entry
+        if entry.state is ConfigEntryState.LOADED and entry.runtime_data.token.full:
+            services = entry.runtime_data.data.services
+            names = {sid: str(s.get("name") or sid) for sid, s in services.items()}
+            # one no longer in nodusDNS stays visible, so it can be removed
+            names.update({sid: sid for sid in opts.get(CONF_SERVICES, []) if sid not in names})
+            schema = schema.extend(
+                {
+                    vol.Optional(
+                        CONF_SERVICES, default=list(opts.get(CONF_SERVICES, []))
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[
+                                SelectOptionDict(value=sid, label=name)
+                                for sid, name in sorted(names.items(), key=lambda i: i[1].lower())
+                            ],
+                            multiple=True,
+                            mode=SelectSelectorMode.DROPDOWN,
+                        )
+                    )
+                }
+            )
         return self.async_show_form(step_id="init", data_schema=schema)

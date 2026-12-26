@@ -39,11 +39,13 @@
         "title": "nodusDNS options",
         "data": {
           "scan_interval": "Update every",
-          "pause_minutes": "Pause length of the Blocking switch"
+          "pause_minutes": "Pause length of the Blocking switch",
+          "services": "Services as switches"
         },
         "data_description": {
           "scan_interval": "How often Home Assistant reads nodusDNS.",
-          "pause_minutes": "Turning off the Blocking switch pauses blocking for this long; it turns back on by itself."
+          "pause_minutes": "Turning off the Blocking switch pauses blocking for this long; it turns back on by itself.",
+          "services": "A \"Block ...\" switch is created for each service you choose. The others do not appear."
         }
       }
     }
@@ -62,11 +64,243 @@
       "health": {
         "name": "Problems",
         "state_attributes": {
+          "level": {
+            "name": "Level",
+            "state": {
+              "ok": "Fine",
+              "warning": "To check",
+              "failure": "Failure"
+            }
+          },
           "failed": {
             "name": "Failed checks"
           },
           "lists_updating": {
             "name": "Lists updating"
+          }
+        }
+      },
+      "check_backup": {
+        "name": "Backups",
+        "state_attributes": {
+          "level": {
+            "name": "Level",
+            "state": {
+              "ok": "Fine",
+              "warning": "To check",
+              "failure": "Failure"
+            }
+          },
+          "detail": {
+            "name": "Detail"
+          }
+        }
+      },
+      "check_cert": {
+        "name": "Certificate",
+        "state_attributes": {
+          "level": {
+            "name": "Level",
+            "state": {
+              "ok": "Fine",
+              "warning": "To check",
+              "failure": "Failure"
+            }
+          },
+          "detail": {
+            "name": "Detail"
+          }
+        }
+      },
+      "check_crowdsec": {
+        "name": "CrowdSec",
+        "state_attributes": {
+          "level": {
+            "name": "Level",
+            "state": {
+              "ok": "Fine",
+              "warning": "To check",
+              "failure": "Failure"
+            }
+          },
+          "detail": {
+            "name": "Detail"
+          }
+        }
+      },
+      "check_ddns": {
+        "name": "DDNS names",
+        "state_attributes": {
+          "level": {
+            "name": "Level",
+            "state": {
+              "ok": "Fine",
+              "warning": "To check",
+              "failure": "Failure"
+            }
+          },
+          "detail": {
+            "name": "Detail"
+          }
+        }
+      },
+      "check_disk": {
+        "name": "Disk space",
+        "state_attributes": {
+          "level": {
+            "name": "Level",
+            "state": {
+              "ok": "Fine",
+              "warning": "To check",
+              "failure": "Failure"
+            }
+          },
+          "detail": {
+            "name": "Detail"
+          }
+        }
+      },
+      "check_dnsdist": {
+        "name": "DNS for the devices (dnsdist)",
+        "state_attributes": {
+          "level": {
+            "name": "Level",
+            "state": {
+              "ok": "Fine",
+              "warning": "To check",
+              "failure": "Failure"
+            }
+          },
+          "detail": {
+            "name": "Detail"
+          }
+        }
+      },
+      "check_doh_panel": {
+        "name": "DoH from the page",
+        "state_attributes": {
+          "level": {
+            "name": "Level",
+            "state": {
+              "ok": "Fine",
+              "warning": "To check",
+              "failure": "Failure"
+            }
+          },
+          "detail": {
+            "name": "Detail"
+          }
+        }
+      },
+      "check_forwarder": {
+        "name": "DoH and DoQ forwarders",
+        "state_attributes": {
+          "level": {
+            "name": "Level",
+            "state": {
+              "ok": "Fine",
+              "warning": "To check",
+              "failure": "Failure"
+            }
+          },
+          "detail": {
+            "name": "Detail"
+          }
+        }
+      },
+      "check_internet": {
+        "name": "Name resolution on the Internet",
+        "state_attributes": {
+          "level": {
+            "name": "Level",
+            "state": {
+              "ok": "Fine",
+              "warning": "To check",
+              "failure": "Failure"
+            }
+          },
+          "detail": {
+            "name": "Detail"
+          }
+        }
+      },
+      "check_lists": {
+        "name": "Blocklist",
+        "state_attributes": {
+          "level": {
+            "name": "Level",
+            "state": {
+              "ok": "Fine",
+              "warning": "To check",
+              "failure": "Failure"
+            }
+          },
+          "detail": {
+            "name": "Detail"
+          }
+        }
+      },
+      "check_query_log": {
+        "name": "Query log",
+        "state_attributes": {
+          "level": {
+            "name": "Level",
+            "state": {
+              "ok": "Fine",
+              "warning": "To check",
+              "failure": "Failure"
+            }
+          },
+          "detail": {
+            "name": "Detail"
+          }
+        }
+      },
+      "check_quic": {
+        "name": "DoQ, DoH3 and DNSCrypt",
+        "state_attributes": {
+          "level": {
+            "name": "Level",
+            "state": {
+              "ok": "Fine",
+              "warning": "To check",
+              "failure": "Failure"
+            }
+          },
+          "detail": {
+            "name": "Detail"
+          }
+        }
+      },
+      "check_recursor": {
+        "name": "Recursor",
+        "state_attributes": {
+          "level": {
+            "name": "Level",
+            "state": {
+              "ok": "Fine",
+              "warning": "To check",
+              "failure": "Failure"
+            }
+          },
+          "detail": {
+            "name": "Detail"
+          }
+        }
+      },
+      "check_stats": {
+        "name": "Statistics from dnsdist",
+        "state_attributes": {
+          "level": {
+            "name": "Level",
+            "state": {
+              "ok": "Fine",
+              "warning": "To check",
+              "failure": "Failure"
+            }
+          },
+          "detail": {
+            "name": "Detail"
           }
         }
       }
@@ -97,6 +331,44 @@
       },
       "version": {
         "name": "Version"
+      },
+      "queries_24h": {
+        "name": "Queries, last 24 hours",
+        "unit_of_measurement": "queries"
+      },
+      "blocked_24h": {
+        "name": "Blocked queries, last 24 hours",
+        "unit_of_measurement": "queries"
+      },
+      "blocked_pct_24h": {
+        "name": "Blocked share, last 24 hours"
+      },
+      "top_domain": {
+        "name": "Most requested domain"
+      },
+      "top_blocked_domain": {
+        "name": "Most blocked domain"
+      },
+      "blocked_services": {
+        "name": "Blocked services",
+        "unit_of_measurement": "services"
+      },
+      "open_problems": {
+        "name": "Open problems",
+        "unit_of_measurement": "problems"
+      },
+      "lists_updated": {
+        "name": "Blocklists updated"
+      },
+      "lists_failed": {
+        "name": "Blocklists with errors",
+        "unit_of_measurement": "lists"
+      },
+      "cert_days": {
+        "name": "Certificate expires in"
+      },
+      "disk_free": {
+        "name": "Free disk space"
       }
     },
     "switch": {

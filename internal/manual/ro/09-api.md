@@ -26,7 +26,7 @@ Un token nu poate schimba utilizatori, certificate, rețele și backupuri: pentr
 
 | Metodă | Adresă | Ce face | Token |
 |---|---|---|---|
-| GET | `/api/v1/status` | versiune, verificări de stare, pauză | doar citire |
+| GET | `/api/v1/status` | versiune, verificări de stare, pauză, expirarea certificatului, spațiul liber | doar citire |
 | GET | `/api/v1/token` | numele și tipul tokenului folosit | doar citire |
 | GET | `/api/v1/stats` | totaluri, 24 de ore, clasamente | doar citire |
 | GET | `/api/v1/metrics` | metrici pentru [Prometheus](#prometheus) | doar citire |
@@ -57,6 +57,9 @@ GET /api/v1/check?domain=adnxs.com
 ```
 
 Dacă trece datorită unei excepții există și `allowed_by`.
+
+### Citirea verificărilor de stare
+`GET /api/v1/status` are în `checks` câte o intrare pentru fiecare verificare. Cu `"ok": false`, `warn` spune cât de grav este: `true` = de verificat (de exemplu o copie de rezervă veche), `false` = defecțiune. `ok` general devine `false` doar la defecțiuni. `cert_expires` și `disk_free` (în octeți) sunt `null` dacă nu există certificat sau dacă spațiul nu poate fi citit.
 
 ### Suspendarea blocării pentru 30 de minute
 ```
@@ -119,18 +122,26 @@ nodusDNS are o integrare pentru Home Assistant. O descarci din [Setări › Secu
 3. Repornește Home Assistant.
 4. Mergi la Setări › Dispozitive și servicii › Adaugă integrare › **nodusDNS** și scrie adresa acestui panou și tokenul.
 
+Pentru actualizare, înlocuiește dosarul `custom_components/nodusdns` cu cel din noul zip și repornește Home Assistant.
+
 Dacă folosești HACS, poți adăuga depozitul integrării ca *depozit personalizat* de tip *Integrare*: actualizările vin atunci din HACS.
 
 Ce obții:
 
 | Entitate | Ce arată sau ce face |
 |---|---|
-| Interogări, Interogări blocate | contoare de la pornirea nodusDNS, cu clasamentele ca atribute |
-| Procent blocat | procentul interogărilor blocate |
-| Domenii în liste, În pauză până la, Versiune | starea filtrului |
-| Probleme | aprins când o verificare de stare eșuează |
+| Interogări, Interogări blocate, Procent blocat | de la pornirea nodusDNS, cu clasamentele și tipurile de interogări ca atribute |
+| Aceleași trei, ultimele 24 de ore | rămân după o repornire |
+| Probleme | aprins când o verificare de stare nu e în regulă, chiar dacă e doar de verificat; atributul `level` spune `warning` (de verificat) sau `failure` (defecțiune) |
+| Probleme deschise | câte verificări nu sunt în regulă |
+| Unul pentru fiecare verificare de stare | DNS, Recursor, certificat, disc, copii de rezervă și celelalte, cu detaliul ca atribut |
+| Certificatul expiră în, Spațiu liber pe disc | zile și GB |
+| Domenii în liste, Liste actualizate, Liste cu erori | starea listelor |
+| Servicii blocate | câte, cu numele ca atribut |
+| Cel mai solicitat domeniu, Cel mai blocat domeniu | create dezactivate: dacă le activezi, Home Assistant păstrează numele site-urilor în istoricul său |
+| În pauză până la, Versiune | starea filtrului |
 | Blocare | oprit = pauză (5, 30 sau 60 de minute, în opțiuni); revine singur |
-| Blochează *serviciu* | unul pentru fiecare serviciu, create dezactivate: activează în Home Assistant pe cele de care ai nevoie |
+| Blochează *serviciu* | cu un token complet, doar pentru serviciile alese în opțiunile integrării (rotița) |
 | Descarcă din nou listele | buton |
 
 Există și acțiunile `nodusdns.pause` (cu minutele) și `nodusdns.resume`, pentru automatizări: de exemplu blocarea unui serviciu seara sau suspendarea blocării de la un buton.

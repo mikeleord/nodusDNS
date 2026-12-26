@@ -26,7 +26,7 @@ Un token non può cambiare utenti, certificati, reti e backup: per quelli serve 
 
 | Metodo | Indirizzo | Cosa fa | Token |
 |---|---|---|---|
-| GET | `/api/v1/status` | versione, controlli di salute, pausa | sola lettura |
+| GET | `/api/v1/status` | versione, controlli di salute, pausa, scadenza del certificato, spazio libero | sola lettura |
 | GET | `/api/v1/token` | nome e tipo del token in uso | sola lettura |
 | GET | `/api/v1/stats` | totali, 24 ore, classifiche | sola lettura |
 | GET | `/api/v1/metrics` | metriche per [Prometheus](#prometheus) | sola lettura |
@@ -57,6 +57,9 @@ GET /api/v1/check?domain=adnxs.com
 ```
 
 Se passa grazie a un'eccezione c'è anche `allowed_by`.
+
+### Leggere i controlli di salute
+`GET /api/v1/status` ha in `checks` una voce per ogni controllo. Con `"ok": false`, `warn` dice quanto è grave: `true` = da controllare (per esempio un backup vecchio), `false` = guasto. L'`ok` generale diventa `false` solo con i guasti. `cert_expires` e `disk_free` (in byte) sono `null` se non c'è un certificato o se lo spazio non si può leggere.
 
 ### Sospendere il blocco per 30 minuti
 ```
@@ -119,18 +122,26 @@ nodusDNS ha un'integrazione per Home Assistant. Si scarica da [Impostazioni › 
 3. Riavvia Home Assistant.
 4. Vai in Impostazioni › Dispositivi e servizi › Aggiungi integrazione › **nodusDNS** e scrivi l'indirizzo di questo pannello e il token.
 
+Per aggiornarla, sostituisci la cartella `custom_components/nodusdns` con quella del nuovo zip e riavvia Home Assistant.
+
 Se usi HACS, puoi aggiungere il repository dell'integrazione come *repository personalizzato* di tipo *Integrazione*: così gli aggiornamenti arrivano da HACS.
 
 Cosa ottieni:
 
 | Entità | Cosa mostra o fa |
 |---|---|
-| Richieste, Richieste bloccate | contatori dall'avvio di nodusDNS, con le classifiche come attributi |
-| Quota bloccata | percentuale delle richieste bloccate |
-| Domini nelle liste, In pausa fino a, Versione | stato del filtro |
-| Problemi | acceso se un controllo di salute non va |
+| Richieste, Richieste bloccate, Quota bloccata | dall'avvio di nodusDNS, con classifiche e tipi di richiesta come attributi |
+| Le stesse tre, ultime 24 ore | restano dopo un riavvio |
+| Problemi | acceso se un controllo di salute non è a posto, anche se è solo da controllare; l'attributo `level` dice `warning` (da controllare) o `failure` (guasto) |
+| Problemi aperti | quanti controlli non sono a posto |
+| Uno per ogni controllo di salute | DNS, Recursor, certificato, disco, backup e gli altri, con il dettaglio come attributo |
+| Il certificato scade tra, Spazio libero su disco | giorni e GB |
+| Domini nelle liste, Liste aggiornate, Liste con errori | stato delle liste |
+| Servizi bloccati | quanti, con i nomi come attributo |
+| Dominio più richiesto, Dominio più bloccato | nascono disattivati: se li accendi, Home Assistant tiene i nomi dei siti nella sua cronologia |
+| In pausa fino a, Versione | stato del filtro |
 | Blocco | spento = pausa (5, 30 o 60 minuti, nelle opzioni); si riaccende da solo |
-| Blocca *servizio* | uno per servizio, nascono disattivati: attiva in Home Assistant quelli che ti servono |
+| Blocca *servizio* | con un token completo, solo per i servizi che scegli nelle opzioni dell'integrazione (l'ingranaggio) |
 | Riscarica le liste | pulsante |
 
 Ci sono anche le azioni `nodusdns.pause` (con i minuti) e `nodusdns.resume`, da usare nelle automazioni: per esempio bloccare un servizio la sera o sospendere il blocco da un pulsante.

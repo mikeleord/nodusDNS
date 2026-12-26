@@ -39,11 +39,13 @@
         "title": "Opțiuni nodusDNS",
         "data": {
           "scan_interval": "Actualizează la fiecare",
-          "pause_minutes": "Durata pauzei comutatorului Blocare"
+          "pause_minutes": "Durata pauzei comutatorului Blocare",
+          "services": "Servicii ca comutatoare"
         },
         "data_description": {
           "scan_interval": "Cât de des citește Home Assistant datele nodusDNS.",
-          "pause_minutes": "Oprind comutatorul Blocare, blocarea se suspendă pentru acest timp, apoi revine singură."
+          "pause_minutes": "Oprind comutatorul Blocare, blocarea se suspendă pentru acest timp, apoi revine singură.",
+          "services": "Pentru fiecare serviciu ales apare un comutator \"Blochează ...\". Celelalte nu apar."
         }
       }
     }
@@ -62,11 +64,243 @@
       "health": {
         "name": "Probleme",
         "state_attributes": {
+          "level": {
+            "name": "Nivel",
+            "state": {
+              "ok": "În regulă",
+              "warning": "De verificat",
+              "failure": "Defecțiune"
+            }
+          },
           "failed": {
             "name": "Verificări eșuate"
           },
           "lists_updating": {
             "name": "Liste în actualizare"
+          }
+        }
+      },
+      "check_backup": {
+        "name": "Copii de rezervă",
+        "state_attributes": {
+          "level": {
+            "name": "Nivel",
+            "state": {
+              "ok": "În regulă",
+              "warning": "De verificat",
+              "failure": "Defecțiune"
+            }
+          },
+          "detail": {
+            "name": "Detaliu"
+          }
+        }
+      },
+      "check_cert": {
+        "name": "Certificat",
+        "state_attributes": {
+          "level": {
+            "name": "Nivel",
+            "state": {
+              "ok": "În regulă",
+              "warning": "De verificat",
+              "failure": "Defecțiune"
+            }
+          },
+          "detail": {
+            "name": "Detaliu"
+          }
+        }
+      },
+      "check_crowdsec": {
+        "name": "CrowdSec",
+        "state_attributes": {
+          "level": {
+            "name": "Nivel",
+            "state": {
+              "ok": "În regulă",
+              "warning": "De verificat",
+              "failure": "Defecțiune"
+            }
+          },
+          "detail": {
+            "name": "Detaliu"
+          }
+        }
+      },
+      "check_ddns": {
+        "name": "Nume DDNS",
+        "state_attributes": {
+          "level": {
+            "name": "Nivel",
+            "state": {
+              "ok": "În regulă",
+              "warning": "De verificat",
+              "failure": "Defecțiune"
+            }
+          },
+          "detail": {
+            "name": "Detaliu"
+          }
+        }
+      },
+      "check_disk": {
+        "name": "Spațiu pe disc",
+        "state_attributes": {
+          "level": {
+            "name": "Nivel",
+            "state": {
+              "ok": "În regulă",
+              "warning": "De verificat",
+              "failure": "Defecțiune"
+            }
+          },
+          "detail": {
+            "name": "Detaliu"
+          }
+        }
+      },
+      "check_dnsdist": {
+        "name": "DNS pentru dispozitive (dnsdist)",
+        "state_attributes": {
+          "level": {
+            "name": "Nivel",
+            "state": {
+              "ok": "În regulă",
+              "warning": "De verificat",
+              "failure": "Defecțiune"
+            }
+          },
+          "detail": {
+            "name": "Detaliu"
+          }
+        }
+      },
+      "check_doh_panel": {
+        "name": "DoH din pagină",
+        "state_attributes": {
+          "level": {
+            "name": "Nivel",
+            "state": {
+              "ok": "În regulă",
+              "warning": "De verificat",
+              "failure": "Defecțiune"
+            }
+          },
+          "detail": {
+            "name": "Detaliu"
+          }
+        }
+      },
+      "check_forwarder": {
+        "name": "Forwardere DoH și DoQ",
+        "state_attributes": {
+          "level": {
+            "name": "Nivel",
+            "state": {
+              "ok": "În regulă",
+              "warning": "De verificat",
+              "failure": "Defecțiune"
+            }
+          },
+          "detail": {
+            "name": "Detaliu"
+          }
+        }
+      },
+      "check_internet": {
+        "name": "Rezolvarea numelor pe Internet",
+        "state_attributes": {
+          "level": {
+            "name": "Nivel",
+            "state": {
+              "ok": "În regulă",
+              "warning": "De verificat",
+              "failure": "Defecțiune"
+            }
+          },
+          "detail": {
+            "name": "Detaliu"
+          }
+        }
+      },
+      "check_lists": {
+        "name": "Blocklist",
+        "state_attributes": {
+          "level": {
+            "name": "Nivel",
+            "state": {
+              "ok": "În regulă",
+              "warning": "De verificat",
+              "failure": "Defecțiune"
+            }
+          },
+          "detail": {
+            "name": "Detaliu"
+          }
+        }
+      },
+      "check_query_log": {
+        "name": "Jurnalul cererilor",
+        "state_attributes": {
+          "level": {
+            "name": "Nivel",
+            "state": {
+              "ok": "În regulă",
+              "warning": "De verificat",
+              "failure": "Defecțiune"
+            }
+          },
+          "detail": {
+            "name": "Detaliu"
+          }
+        }
+      },
+      "check_quic": {
+        "name": "DoQ, DoH3 și DNSCrypt",
+        "state_attributes": {
+          "level": {
+            "name": "Nivel",
+            "state": {
+              "ok": "În regulă",
+              "warning": "De verificat",
+              "failure": "Defecțiune"
+            }
+          },
+          "detail": {
+            "name": "Detaliu"
+          }
+        }
+      },
+      "check_recursor": {
+        "name": "Recursor",
+        "state_attributes": {
+          "level": {
+            "name": "Nivel",
+            "state": {
+              "ok": "În regulă",
+              "warning": "De verificat",
+              "failure": "Defecțiune"
+            }
+          },
+          "detail": {
+            "name": "Detaliu"
+          }
+        }
+      },
+      "check_stats": {
+        "name": "Statistici de la dnsdist",
+        "state_attributes": {
+          "level": {
+            "name": "Nivel",
+            "state": {
+              "ok": "În regulă",
+              "warning": "De verificat",
+              "failure": "Defecțiune"
+            }
+          },
+          "detail": {
+            "name": "Detaliu"
           }
         }
       }
@@ -97,6 +331,44 @@
       },
       "version": {
         "name": "Versiune"
+      },
+      "queries_24h": {
+        "name": "Interogări în ultimele 24 de ore",
+        "unit_of_measurement": "interogări"
+      },
+      "blocked_24h": {
+        "name": "Interogări blocate în ultimele 24 de ore",
+        "unit_of_measurement": "interogări"
+      },
+      "blocked_pct_24h": {
+        "name": "Procent blocat în ultimele 24 de ore"
+      },
+      "top_domain": {
+        "name": "Cel mai solicitat domeniu"
+      },
+      "top_blocked_domain": {
+        "name": "Cel mai blocat domeniu"
+      },
+      "blocked_services": {
+        "name": "Servicii blocate",
+        "unit_of_measurement": "servicii"
+      },
+      "open_problems": {
+        "name": "Probleme deschise",
+        "unit_of_measurement": "probleme"
+      },
+      "lists_updated": {
+        "name": "Liste actualizate"
+      },
+      "lists_failed": {
+        "name": "Liste cu erori",
+        "unit_of_measurement": "liste"
+      },
+      "cert_days": {
+        "name": "Certificatul expiră în"
+      },
+      "disk_free": {
+        "name": "Spațiu liber pe disc"
       }
     },
     "switch": {

@@ -101,7 +101,7 @@ func newEnv(t *testing.T) *env {
 	app := &App{Stats: st, Store: db, Filter: fm, TopN: 10, Resolver: res,
 		RecursorConf: filepath.Join(dir, "recursor.yml"), TLSCert: filepath.Join(dir, "etc-tls", "fullchain.pem"),
 		DNSCrypt: dnscrypt.New(dir), Outbound: out, CrowdSec: crowdsec.New(db, ""),
-		Listen:  Listen{Now: listen.Conf{DNS: 53, DoT: 853, DoQ: 8853, HTTP: 80, HTTPS: 443, Off: []string{listen.DNSCrypt}}},
+		Listen:  Listen{Now: listen.Conf{DNS: 53, DoT: 853, DoQ: 8853, HTTP: 80, HTTPS: 443, Off: []string{listen.DNSCrypt}}, Dir: dir},
 		DNSAddr: "127.0.0.1", FilterAddr: "127.0.0.1:1", RecursorAddr: "127.0.0.1:1",
 		Certs: cm, Backup: &backup.Manager{Store: db, DataDir: dir}, Health: hm, Notify: nt,
 		Devices: devices.New(db, dir, fm.Services, nil)}

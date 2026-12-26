@@ -1,7 +1,7 @@
 """Switches: "Blocking" (off = pause) and one for each service.
 
-They exist only with a full token. The service switches are created
-disabled: turn on in Home Assistant the ones you need.
+They exist only with a full token. The services to have as switches are
+chosen in the options of the integration.
 """
 
 from __future__ import annotations
@@ -10,11 +10,38 @@ from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import CONF_PAUSE_MINUTES, DEFAULT_PAUSE_MINUTES
+from .const import CONF_PAUSE_MINUTES, CONF_SERVICES, DEFAULT_PAUSE_MINUTES
 from .coordinator import NodusDNSConfigEntry, NodusDNSCoordinator
 from .entity import NodusDNSEntity
+
+
+def _chosen_services(hass: HomeAssistant, entry: NodusDNSConfigEntry) -> list[str]:
+    """The services in the options; the switches of all the others are removed.
+
+    Version 1.0.0 created one for each service, disabled: the first time the
+    choice is made of the ones turned on by hand.
+    """
+    reg = er.async_get(hass)
+    prefix = f"{entry.entry_id}_service_"
+    old = {
+        e.unique_id.removeprefix(prefix): e
+        for e in er.async_entries_for_config_entry(reg, entry.entry_id)
+        if e.domain == "switch" and e.unique_id.startswith(prefix)
+    }
+    if CONF_SERVICES not in entry.options:
+        on = sorted(sid for sid, e in old.items() if e.disabled_by is None)
+        hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_SERVICES: on})
+    chosen = list(entry.options[CONF_SERVICES])
+    for sid, e in old.items():
+        if sid not in chosen:
+            # Home Assistant remembers removed entities: if chosen again it must be on
+            if e.disabled_by is er.RegistryEntryDisabler.INTEGRATION:
+                reg.async_update_entity(e.entity_id, disabled_by=None)
+            reg.async_remove(e.entity_id)
+    return chosen
 
 
 async def async_setup_entry(
@@ -27,11 +54,12 @@ async def async_setup_entry(
         return
     async_add_entities([NodusDNSProtection(coordinator, "protection")])
 
+    chosen = _chosen_services(hass, entry)
     known: set[str] = set()
 
     @callback
     def add_services() -> None:
-        new = [sid for sid in coordinator.data.services if sid not in known]
+        new = [sid for sid in chosen if sid in coordinator.data.services and sid not in known]
         known.update(new)
         if new:
             async_add_entities(NodusDNSService(coordinator, sid) for sid in new)
@@ -67,7 +95,6 @@ class NodusDNSService(NodusDNSEntity, SwitchEntity):
     """On = service blocked on the whole network."""
 
     _attr_translation_key = "service"
-    _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: NodusDNSCoordinator, service_id: str) -> None:
         super().__init__(coordinator, f"service_{service_id}")

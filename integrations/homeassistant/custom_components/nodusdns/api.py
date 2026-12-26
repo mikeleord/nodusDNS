@@ -92,6 +92,9 @@ class NodusDNSClient:
         data = await self._request("GET", "services")
         return list(data.get("services") or [])
 
+    async def lists(self) -> dict[str, Any]:
+        return await self._request("GET", "lists")
+
     async def pause(self, minutes: int) -> dict[str, Any]:
         return await self._request("POST", "pause", json={"minutes": minutes})
 

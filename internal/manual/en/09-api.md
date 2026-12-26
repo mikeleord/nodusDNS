@@ -26,7 +26,7 @@ A token cannot change users, certificates, networks and backups: those need the 
 
 | Method | Address | What it does | Token |
 |---|---|---|---|
-| GET | `/api/v1/status` | version, health checks, pause | read only |
+| GET | `/api/v1/status` | version, health checks, pause, certificate expiry, free disk space | read only |
 | GET | `/api/v1/token` | name and type of the token in use | read only |
 | GET | `/api/v1/stats` | totals, 24 hours, rankings | read only |
 | GET | `/api/v1/metrics` | metrics for [Prometheus](#prometheus) | read only |
@@ -57,6 +57,9 @@ GET /api/v1/check?domain=adnxs.com
 ```
 
 If it gets through thanks to an exception there is also `allowed_by`.
+
+### Reading the health checks
+`GET /api/v1/status` has a line in `checks` for each check. With `"ok": false`, `warn` tells how serious it is: `true` = to check (for example an old backup), `false` = failure. The general `ok` goes to `false` only for failures. `cert_expires` and `disk_free` (bytes) are `null` when there is no certificate or the space cannot be read.
 
 ### Pausing the blocking for 30 minutes
 ```
@@ -119,18 +122,26 @@ nodusDNS has an integration for Home Assistant. You download it from [Settings �
 3. Restart Home Assistant.
 4. Go to Settings › Devices & services › Add integration › **nodusDNS** and enter the address of this panel and the token.
 
+To update it, replace the `custom_components/nodusdns` folder with the one in the new zip and restart Home Assistant.
+
 If you use HACS, you can add the integration's repository as a *custom repository* of type *Integration*: updates then come from HACS.
 
 What you get:
 
 | Entity | What it shows or does |
 |---|---|
-| Queries, Blocked queries | counters since nodusDNS started, with the rankings as attributes |
-| Blocked share | percentage of blocked queries |
-| Blocklist domains, Paused until, Version | filter status |
-| Problems | on when a health check fails |
+| Queries, Blocked queries, Blocked share | since nodusDNS started, with rankings and query types as attributes |
+| The same three, last 24 hours | they stay after a restart |
+| Problems | on when a health check is not fine, things only to check included; the `level` attribute says `warning` or `failure` |
+| Open problems | how many checks are not fine |
+| One for each health check | DNS, Recursor, certificate, disk, backups and the others, with the detail as attribute |
+| Certificate expires in, Free disk space | days and GB |
+| Blocklist domains, Blocklists updated, Blocklists with errors | list status |
+| Blocked services | how many, with the names as attribute |
+| Most requested domain, Most blocked domain | created disabled: if you turn them on, Home Assistant keeps the names of the sites in its history |
+| Paused until, Version | filter status |
 | Blocking | off = pause (5, 30 or 60 minutes, in the options); it turns back on by itself |
-| Block *service* | one per service, created disabled: enable in Home Assistant the ones you need |
+| Block *service* | with a full token, only for the services you choose in the options of the integration (the gear icon) |
 | Reload blocklists | button |
 
 There are also the actions `nodusdns.pause` (with the minutes) and `nodusdns.resume`, for automations: for example blocking a service in the evening or pausing the blocking from a button.
