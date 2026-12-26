@@ -15,7 +15,7 @@ if [ "${1:-}" != --inside ]; then
   bad=0
   for t in fresh fresh-files fresh-recursor fresh-config fresh-dnsdist fresh-kill fresh-retry \
     update update-app update-recursor update-config update-port update-dnsdist update-active update-kill update-addr \
-    update-once update-servfail update-dead \
+    update-once update-servfail update-dead update-copy update-nocopy update-older \
     uninstall repo repo-modern repo-libs terminal terminal-fail silent; do
     if out=$(unshare -Urmn bash "$SELF" --inside "$t" 2>&1); then echo "ok   $t"; else echo "ERR  $t"; sed 's/^/     /' <<<"$out"; bad=$((bad + 1)); fi
   done
@@ -53,7 +53,7 @@ broken() { [ -e $S/new ] && grep -q -- '-- lua 2' /etc/dnsdist/nodusdns.lua && c
 up() { broken $1 && return 0
   touch "$S/on-$1"
   [ "$1" = nodusdns.service ] && [ "$FAIL" != app ] && { D=/var/lib/nodusdns; mkdir -p $D/recursor/inc
-    for f in block.cdb allow.cdb nx.cdb records.cdb private.cdb rebind_ok.cdb recursor/forward.yml recursor/nta.lua recursor/inc/zones.yml; do echo x >$D/$f; done; }
+    for f in nodusdns.db block.cdb allow.cdb nx.cdb records.cdb private.cdb rebind_ok.cdb recursor/forward.yml recursor/nta.lua recursor/inc/zones.yml; do echo x >$D/$f; done; }
   return 0; }
 case $c in
   start|restart) for x in "${u[@]}"; do up $(n $x); done ;;
@@ -122,6 +122,11 @@ stub journalctl <<'X'
 #!/bin/bash
 echo 'first setup: open the page and use the code TEST-CODE'
 X
+stub setpriv <<'X'
+#!/bin/bash
+echo "setpriv $*" >>$S/log
+while [ "$1" != -- ]; do shift; done; shift; exec "$@"
+X
 for c in chown useradd userdel sleep systemd-detect-virt; do echo 'exit 0' | stub $c; done
 echo 'echo 2.0' | stub dpkg-query
 export PATH=$W/bin:$PATH
@@ -133,6 +138,10 @@ pkg() {
 #!/bin/bash
 case "\$1" in
   -version) echo "nodusDNS $1" ;;
+  -help) [ "\$FAIL" = older ] && [ $1 = 2 ] || echo "  -backup" >&2 ;;
+  -config) echo "copy by $1, dnsdist rules \$(tail -n1 /etc/dnsdist/nodusdns.lua)" >>$S/copies
+    [ "\$FAIL" != copy ] && [ "\$FAIL" != nocopy ] || { echo "disk full" >&2; exit 1; }
+    echo /var/lib/nodusdns/backups/copy.tar.gz ;;
   -export-files) mkdir -p "\$2"; cp -r $REPO/deploy/*.{sh,lua,path,service} $REPO/deploy/crowdsec "\$2/"; echo "-- lua $1" >>"\$2/dnsdist-nodusdns.lua" ;;
 esac
 X
@@ -198,14 +207,28 @@ case $T in
     rm -rf /etc/nodusdns; same ;;
   update*)
     run 1 --no-pdns-repo || fail "installation"
+    [ ! -e $S/copies ] || fail "a copy at the first installation"
     snap >"$W/before"; touch $S/new; export FAIL=${T#update}; FAIL=${FAIL#-}
     [ "$T" != update-addr ] || printf 'addr=192.0.2.7\ndns=53\ndot=853\nhttp=80\nhttps=443\n' >/var/lib/nodusdns/listen.conf
     case $T in
       update|update-addr|update-once) touch /usr/local/lib/nodusdns/crowdsec/old-file /usr/local/lib/nodusdns/nodusdns-allowlist.sh
         run 2 --no-pdns-repo || fail update
+        [ "$(cat $S/copies)" = "copy by 2, dnsdist rules -- lua 1" ] || fail "copy of the settings"
+        grep -q 'setpriv --reuid=nodusdns .* -backup$' $S/log || fail "copy not made as nodusdns"
         [ ! -e /usr/local/lib/nodusdns/crowdsec/old-file ] || fail "old CrowdSec file left"
         [ -e /usr/local/lib/nodusdns/nodusdns-allowlist.sh ] || fail "allowlist script in use deleted"
         grep -q -- "-- lua 2" /etc/dnsdist/nodusdns.lua || fail "old files" ;;
+      update-copy) # the copy fails: nothing is changed, not even started
+        cp $S/log $S/log1
+        if run 2 --no-pdns-repo; then fail "it had to fail"; fi
+        grep -q "nothing was changed" "$W/out" && grep -q "disk full" /var/log/nodusdns-install.log || fail "no explanation"
+        ! diff $S/log1 $S/log | grep -E 'apt-get|systemctl (stop|restart|start|enable)' || fail "something was touched"
+        same ;;
+      update-nocopy) run 2 --no-pdns-repo --no-backup || fail update
+        [ ! -e $S/copies ] || fail "copy made with --no-backup" ;;
+      update-older) # a version without -backup: the installed one makes the copy
+        run 2 --no-pdns-repo || fail update
+        grep -q "^copy by 1," $S/copies || fail "no copy" ;;
       *) if run 2 --no-pdns-repo; then fail "it had to fail"; fi
         if [ $T = update-dead ]; then
           grep -q "the files are back but the DNS does not answer" "$W/out" || fail "an error taken for an answer"

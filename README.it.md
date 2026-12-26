@@ -445,8 +445,9 @@ Dispositivi trovi anche gli indirizzi DoT e DoQ e il DNS Stamp.
 ## Aggiornare, backup, disinstallare
 
 **Aggiornare**: rilancia lo script della versione nuova, in una riga o dal
-pacchetto. Configurazione e dati restano. Poi ricarica il pannello nel
-browser.
+pacchetto. Configurazione e dati restano, e prima di cambiare qualcosa lo
+script salva una copia completa delle impostazioni in
+`/var/lib/nodusdns/backups`. Poi ricarica il pannello nel browser.
 
 **Backup**: si fa da **Impostazioni › Backup**. Da lì scarichi una copia,
 ripristini, o recuperi una delle copie automatiche giornaliere. Le copie

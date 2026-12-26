@@ -58,11 +58,12 @@ import (
 
 func main() {
 	cfgPath := flag.String("config", "/etc/nodusdns/config.yaml", "configuration file (for development: -config config.yaml)")
-	var listUsers, version bool
+	var listUsers, version, copyData bool
 	var resetUser, reset2FA, exportDir, forward string
 	flag.BoolVar(&listUsers, "users", false, "emergency: list the users and exit")
 	flag.StringVar(&resetUser, "reset-password", "", "emergency: give this user a new password and exit")
 	flag.StringVar(&reset2FA, "reset-2fa", "", "emergency: remove two-step verification from this user and exit")
+	flag.BoolVar(&copyData, "backup", false, "save a full copy in <data_dir>/backups, as it is before an update, and exit; used by install.sh")
 	flag.StringVar(&exportDir, "export-files", "", "write the system files (systemd units, dnsdist rules, CrowdSec files) into this folder and exit; used by install.sh")
 	flag.StringVar(&forward, "forward", "", "relay to the DoQ forwarders listed in this file; used by nodusdns-forwarder.service")
 	flag.BoolVar(&version, "version", false, "print the version and exit")
@@ -87,6 +88,19 @@ func main() {
 		if err := forwarder.Run(ctx, forward); err != nil {
 			log.Fatal(err)
 		}
+		return
+	}
+
+	if copyData {
+		cfg, err := config.Load(*cfgPath)
+		if err != nil {
+			log.Fatal(err)
+		}
+		p, err := backup.BeforeUpdate(cfg.DataDir)
+		if err != nil {
+			log.Fatalf("backup: %v", err)
+		}
+		fmt.Println(p)
 		return
 	}
 

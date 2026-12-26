@@ -17,13 +17,14 @@ Se scriu după `sudo bash install.sh`. La instalarea dintr-o singură linie se p
 | `--http-port N` | portul HTTP al panoului (80) |
 | `--https-port N` | portul HTTPS al panoului, DoH și DoH3 (443) |
 | `--no-swap` | nu creează fișierul de swap |
+| `--no-backup` | nu face copia setărilor înainte de actualizare |
 | `--no-pdns-repo` | ia dnsdist și Recursor doar din distribuție |
 | `--uninstall` | dezinstalează |
 | `--purge` | cu `--uninstall`: șterge și configurația și datele |
 | `--help` | arată ajutorul |
 
 ## Actualizare
-Rulează din nou instalarea cu versiunea nouă. Configurația și datele rămân. Apoi reîncarcă panoul în browser.
+Rulează din nou instalarea cu versiunea nouă. Configurația și datele rămân. Înainte să schimbe ceva, scriptul salvează o copie completă a setărilor, pe care o găsești în [Backup](/manual/settings#backup) cu mențiunea "înainte de actualizare". Dacă copia nu reușește, actualizarea nu pornește. Apoi reîncarcă panoul în browser.
 
 Dintr-un folder cu codul sursă:
 

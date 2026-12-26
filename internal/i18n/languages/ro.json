@@ -1341,6 +1341,7 @@
   "port 53 · answers · for routers and devices without encrypted DNS": "portul 53 · răspunde · pentru routere și dispozitive fără DNS criptat",
   "invalid port": "port nevalid",
   "invalid port for %s: %s": "port nevalid pentru %s: %s",
+  "before update": "înainte de actualizare",
   "before the import": "înainte de import",
   "before choosing the password": "înainte de a alege parola",
   "private": "privat",

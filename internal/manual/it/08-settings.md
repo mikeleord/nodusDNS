@@ -262,7 +262,7 @@ Il certificato dura 90 giorni e si rinnova 30 giorni prima, senza fermare il DNS
 - **Scarica un backup**: tutte le impostazioni. Con "Anche account e certificati" contiene password e chiavi: tienilo al sicuro.
 - **Ripristina**: sostituisce le impostazioni attuali e riavvia nodusDNS. Prima salva da solo una copia.
 - **Esporta e importa i filtri**: solo liste, blocchi, eccezioni, regole, servizi, ricerca sicura e pagina di blocco. Comodo per copiarli su un altro nodusDNS.
-- **Copie sul server**: una al giorno, le ultime 7.
+- **Copie sul server**: una al giorno, le ultime 7. Ce n'è anche una prima di ogni aggiornamento, con scritto "prima dell'aggiornamento": per tornare a una versione di prima, reinstallala e ripristina quella copia.
 
 Le copie sul server non proteggono da un disco rotto: scaricane una ogni tanto.
 

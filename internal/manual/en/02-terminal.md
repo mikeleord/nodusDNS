@@ -17,13 +17,14 @@ Write them after `sudo bash install.sh`. With the one-line installation they go 
 | `--http-port N` | HTTP port of the panel (80) |
 | `--https-port N` | HTTPS port of the panel, DoH and DoH3 (443) |
 | `--no-swap` | does not create the swap file |
+| `--no-backup` | updates without the copy of the settings that every update makes first |
 | `--no-pdns-repo` | takes dnsdist and Recursor only from the distribution |
 | `--uninstall` | uninstalls |
 | `--purge` | with `--uninstall`: also deletes configuration and data |
 | `--help` | shows the help |
 
 ## Updating
-Run the installation again with the new version. Configuration and data stay. Then reload the panel in the browser.
+Run the installation again with the new version. Configuration and data stay. Before changing anything the script saves a full copy of the settings, which you find in [Backup](/manual/settings#backup) marked "before update". If the copy fails, the update does not start. Then reload the panel in the browser.
 
 From a folder with the source code:
 

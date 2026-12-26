@@ -25,7 +25,7 @@ DD_CONF=/etc/dnsdist/dnsdist.conf
 REC_CONF=/etc/powerdns/recursor.yml
 ORIG=.nodusdns-orig
 
-YES=0 FROM_DIR="" FROM_RELEASE=0 RELEASE_URL="" PDNS_REPO=1 SWAP=1 UNINSTALL=0 PURGE=0
+YES=0 FROM_DIR="" FROM_RELEASE=0 RELEASE_URL="" PDNS_REPO=1 SWAP=1 BACKUP=1 UNINSTALL=0 PURGE=0
 SWAPFILE=/swapfile.nodusdns
 DNS_IP="" HTTP_PORT=80 HTTPS_PORT=443 DNS_PORT=53 DOT_PORT=853
 
@@ -146,6 +146,7 @@ Without the package, in one line (downloads and verifies the right release, amd6
 
 Options: --dns-ip IP  --http-port N (80)  --https-port N (443)  --dns-port N (53)
          --dot-port N (853, also DoQ)  --release-url URL  --no-pdns-repo  --no-swap
+         --no-backup (update without the copy of the settings)
 
 What it does: installs dnsdist and PowerDNS Recursor (the newest version between
 the distribution and the PowerDNS repository), offers a swap file when there is
@@ -154,6 +155,7 @@ points to nodusDNS), installs /usr/local/bin/nodusdns, writes
 /etc/nodusdns/config.yaml, creates /var/lib/nodusdns, configures dnsdist and the
 Recursor, starts nodusdns.service and shows the address and the code to create
 the first user.
+An update first saves a full copy of the settings in /var/lib/nodusdns/backups.
 The configuration files it replaces are kept as *.nodusdns-orig:
 --uninstall puts them back.
 USAGE
@@ -170,6 +172,7 @@ while [ $# -gt 0 ]; do
     --release-url) RELEASE_URL=${2:?}; FROM_RELEASE=1; shift ;;
     --no-pdns-repo) PDNS_REPO=0 ;;
     --no-swap) SWAP=0 ;;
+    --no-backup) BACKUP=0 ;;
     --dns-ip) DNS_IP=${2:?}; shift ;;
     --http-port) HTTP_PORT=${2:?}; shift ;;
     --https-port) HTTPS_PORT=${2:?}; shift ;;
@@ -312,7 +315,7 @@ TMP=$(mktemp -d)
 # ---- if something fails halfway, back to how it was ----
 # GUARD: "" nothing changed yet, "first" first installation, "update" nodusDNS was
 # already here. INSTALL_OK=1 only when everything answers.
-GUARD="" INSTALL_OK=0 NEWCONF=0
+GUARD="" INSTALL_OK=0 NEWCONF=0 COPY=""
 OLD=$TMP/old WAS_ACTIVE="" RESOLVED_ACTIVE=0
 # everything the installation replaces, except packages and data
 OUR_FILES=("$BIN" "$LIB" /etc/dnsdist/nodusdns.lua "$DD_CONF" "$REC_CONF" "$ETC/config.yaml" "$ETC/install.env"
@@ -394,6 +397,7 @@ rollback() {
   if wait_answers "$(dns_at)" "$DNS_PORT" localhost; then
     finish ok
     show "    The previous version is back and answers"
+    [ -z "$COPY" ] || show "    Settings from before the update: Settings › Backup, or $COPY"
     return 0
   fi
   warn "the files are back but the DNS does not answer: systemctl status dnsdist pdns-recursor nodusdns"
@@ -516,6 +520,23 @@ for pp in "$HTTP_PORT/tcp" "$HTTPS_PORT/tcp" "$HTTPS_PORT/udp" "$DNS_PORT/tcp" "
 done
 [ -z "$busy" ] || die "ports already used by other programs:$busy. Stop them and try again."
 finish ok
+
+# a copy of the settings before anything changes: a new version may change the
+# database. Made as nodusdns, because the folder belongs to that user
+if [ "$BACKUP" = 1 ] && [ "$NEWCONF" = 0 ] && [ -f "$DATA/nodusdns.db" ]; then
+  begin "      Saving a copy of the settings"
+  # going back to a version without -backup: the installed one makes the copy
+  for b in "$SRC" "$BIN"; do
+    grep -q '^  -backup$' <<<"$("$b" -help 2>&1 || true)" || continue
+    COPY=$(timeout 300 setpriv --reuid=nodusdns --regid=nodusdns --clear-groups --no-new-privs \
+      -- "$b" -config "$ETC/config.yaml" -backup) \
+      || die "copy of the settings not saved, so nothing was changed: see $LOG (--no-backup updates without the copy)"
+    log "copy: $COPY"
+    break
+  done
+  [ -n "$COPY" ] || warn "this version cannot copy the settings: no copy saved"
+  finish ok
+fi
 
 # little RAM and no swap: a peak (many lists) would freeze the server
 MEM_MB=$(awk '/^MemTotal:/ {print int($2/1024)}' /proc/meminfo)

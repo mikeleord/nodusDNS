@@ -4,6 +4,8 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"database/sql"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -82,6 +84,89 @@ func TestRoundTrip(t *testing.T) {
 	}
 	if ok, _ := ApplyStaged(dir); ok {
 		t.Error("the restore must be applied only once")
+	}
+}
+
+// The copy before an update has the tables as the earlier version left them,
+// also while that version is running, and can be restored.
+func TestBeforeUpdate(t *testing.T) {
+	for _, running := range []bool{true, false} {
+		dir := t.TempDir()
+		if _, err := BeforeUpdate(dir); err == nil {
+			t.Fatal("no database: it had to fail")
+		}
+		if _, err := os.Stat(filepath.Join(dir, dbName)); err == nil {
+			t.Fatal("it created an empty database")
+		}
+		db := open(t, dir)
+		db.SetSetting("server_name", "dns.home.example")
+		db.Close()
+		raw, err := sql.Open("sqlite", filepath.Join(dir, dbName))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := raw.Exec(`ALTER TABLE sources DROP COLUMN format`); err != nil {
+			t.Fatal(err)
+		}
+		if !running {
+			raw.Close()
+		}
+		p, err := BeforeUpdate(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if fi, err := os.Stat(p); err != nil || fi.Mode().Perm() != 0o600 {
+			t.Errorf("permissions of the copy: %v %v", fi, err)
+		}
+		raw.Close()
+		m := &Manager{DataDir: dir}
+		if fs := m.List(); len(fs) != 1 || fs[0].Note != "before update" {
+			t.Errorf("copies: %+v", fs)
+		}
+		b, _ := os.ReadFile(p)
+		cp := filepath.Join(t.TempDir(), dbName)
+		os.WriteFile(cp, extract(t, b, dbName), 0o600)
+		raw, _ = sql.Open("sqlite", cp)
+		var n int
+		raw.QueryRow(`SELECT count(*) FROM pragma_table_info('sources') WHERE name='format'`).Scan(&n)
+		raw.Close()
+		if n != 0 {
+			t.Error("the copy already has the tables of the new version")
+		}
+
+		db = open(t, dir) // the new version starts, then the copy is restored
+		db.SetSetting("server_name", "other.example")
+		m.Store = db
+		if _, err := m.Stage(bytes.NewReader(b)); err != nil {
+			t.Fatal(err)
+		}
+		db.Close()
+		if ok, err := ApplyStaged(dir); !ok || err != nil {
+			t.Fatal(ok, err)
+		}
+		db = open(t, dir)
+		if v := db.Setting("server_name", ""); v != "dns.home.example" {
+			t.Errorf("server_name after the restore: %q", v)
+		}
+		db.Close()
+	}
+}
+
+func extract(t *testing.T, b []byte, name string) []byte {
+	t.Helper()
+	gz, err := gzip.NewReader(bytes.NewReader(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for tr := tar.NewReader(gz); ; {
+		h, err := tr.Next()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if h.Name == name {
+			out, _ := io.ReadAll(tr)
+			return out
+		}
 	}
 }
 

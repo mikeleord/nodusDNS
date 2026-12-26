@@ -262,7 +262,7 @@ The certificate lasts 90 days and is renewed 30 days before it expires, without 
 - **Download a backup**: all the settings. With "Accounts and certificates too" it contains passwords and keys: keep it safe.
 - **Restore**: replaces the current settings and restarts nodusDNS. First it saves a copy by itself.
 - **Export and import the filters**: only lists, blocks, exceptions, rules, services, safe search and block page. Handy to copy them to another nodusDNS.
-- **Copies on the server**: one a day, the last 7.
+- **Copies on the server**: one a day, the last 7. There is also one before every update, marked "before update": to go back to an earlier version, reinstall it and restore that copy.
 
 The copies on the server do not protect you from a broken disk: download one now and then.
 

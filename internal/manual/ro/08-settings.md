@@ -262,7 +262,7 @@ Certificatul durează 90 de zile și se reînnoiește cu 30 de zile înainte, f�
 - **Descarcă un backup**: toate setările. Cu "Și conturile și certificatele" conține parole și chei: ține-l în siguranță.
 - **Restaurează**: înlocuiește setările actuale și repornește nodusDNS. Mai întâi salvează singur o copie.
 - **Exportă și importă filtrele**: doar liste, blocări, excepții, reguli, servicii, căutare sigură și pagina de blocare. Comod pentru a le copia pe alt nodusDNS.
-- **Copii pe server**: una pe zi, ultimele 7.
+- **Copii pe server**: una pe zi, ultimele 7. Mai este una înainte de fiecare actualizare, cu mențiunea "înainte de actualizare": ca să revii la o versiune anterioară, reinstaleaz-o și restaurează acea copie.
 
 Copiile de pe server nu te apără de un disc stricat: descarcă una din când în când.
 

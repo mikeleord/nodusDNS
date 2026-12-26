@@ -47,6 +47,7 @@ var extraKeys = []string{
 	filter.ErrDDNSAddrs.Error(),
 	filter.ErrDDNSNone.Error(),
 	devices.ErrIDAddrs.Error(),
+	"before update",
 }
 
 var (

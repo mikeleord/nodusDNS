@@ -446,8 +446,9 @@ you also find the DoT and DoQ addresses and the DNS Stamp.
 ## Upgrade, backup, uninstall
 
 **Upgrade**: run the new version's script again, in one line or from the
-package. Configuration and data are kept. Then reload the panel in the
-browser.
+package. Configuration and data are kept, and before changing anything the
+script saves a full copy of the settings in `/var/lib/nodusdns/backups`. Then
+reload the panel in the browser.
 
 **Backup**: done from **Settings › Backup**. From there you download a copy,
 restore, or recover one of the automatic daily copies. The automatic copies

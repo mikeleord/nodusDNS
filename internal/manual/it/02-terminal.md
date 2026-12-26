@@ -17,13 +17,14 @@ Si scrivono dopo `sudo bash install.sh`. Con l'installazione in una riga vanno d
 | `--http-port N` | porta HTTP del pannello (80) |
 | `--https-port N` | porta HTTPS del pannello, DoH e DoH3 (443) |
 | `--no-swap` | non crea il file di swap |
+| `--no-backup` | non fa la copia delle impostazioni prima di aggiornare |
 | `--no-pdns-repo` | prende dnsdist e Recursor solo dalla distribuzione |
 | `--uninstall` | disinstalla |
 | `--purge` | con `--uninstall`: cancella anche configurazione e dati |
 | `--help` | mostra l'aiuto |
 
 ## Aggiornare
-Rilancia l'installazione con la versione nuova. Configurazione e dati restano. Poi ricarica il pannello nel browser.
+Rilancia l'installazione con la versione nuova. Configurazione e dati restano. Prima di cambiare qualcosa lo script salva una copia completa delle impostazioni, che trovi in [Backup](/manual/settings#backup) con scritto "prima dell'aggiornamento". Se la copia non riesce, l'aggiornamento non parte. Poi ricarica il pannello nel browser.
 
 Da una cartella con il codice sorgente:
 

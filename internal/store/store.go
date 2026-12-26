@@ -780,6 +780,21 @@ func (s *Store) HalfHours(since time.Time) ([]HalfHour, error) {
 
 // ---- backup ----
 
+// OpenAsIs opens an existing database without touching its tables, for a copy
+// from before an update: Open would already bring it to this version.
+func OpenAsIs(path string) (*Store, error) {
+	db, err := sql.Open("sqlite", "file:"+path+"?mode=rw&_pragma=busy_timeout(5000)")
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1)
+	if err := db.Ping(); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return &Store{db: db}, nil
+}
+
 // Snapshot writes a consistent copy of the database (VACUUM INTO) to path, which must not exist.
 func (s *Store) Snapshot(path string) error {
 	_, err := s.db.Exec(`VACUUM INTO ?`, path)

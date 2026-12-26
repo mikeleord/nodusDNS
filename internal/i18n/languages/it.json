@@ -1341,6 +1341,7 @@
   "port 53 · answers · for routers and devices without encrypted DNS": "porta 53 · risponde · per router e dispositivi senza DNS cifrato",
   "invalid port": "porta non valida",
   "invalid port for %s: %s": "porta non valida per %s: %s",
+  "before update": "prima dell'aggiornamento",
   "before the import": "prima dell'importazione",
   "before choosing the password": "prima di scegliere la password",
   "private": "privato",

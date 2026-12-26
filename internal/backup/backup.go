@@ -299,6 +299,22 @@ func (m *Manager) Auto(note string) (string, error) {
 	return name, nil
 }
 
+// BeforeUpdate saves a full copy of the data as they are, before a new version
+// opens them. It works with the service running too. It returns the path.
+func BeforeUpdate(dataDir string) (string, error) {
+	db, err := store.OpenAsIs(filepath.Join(dataDir, dbName))
+	if err != nil {
+		return "", err
+	}
+	defer db.Close()
+	m := &Manager{Store: db, DataDir: dataDir}
+	name, err := m.Auto("before update")
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(m.dir(), name), nil
+}
+
 func (m *Manager) prune() {
 	files := m.List()
 	for i := keepAuto; i < len(files); i++ {
