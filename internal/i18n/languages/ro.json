@@ -413,7 +413,7 @@
   "Error: choose how to verify the domain": "Eroare: alege cum se verifică domeniul",
   "Error: choose the plugin .zip file": "Eroare: alege fișierul .zip al pluginului",
   "Error: choose the filter file": "Eroare: alege fișierul cu filtre",
-  "Error: choose the backup file": "Eroare: alege fișierul de backup",
+  "Error: choose the backup file (300 MB at most)": "Eroare: alege fișierul de backup (cel mult 300 MB)",
   "Error: choose a zone file (2 MB at most)": "Eroare: alege un fișier de zonă (cel mult 2 MB)",
   "Error: invalid choice": "Eroare: opțiune nevalidă",
   "Error: enter a name (32 characters at most)": "Eroare: scrie un nume (cel mult 32 de caractere)",

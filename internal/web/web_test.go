@@ -308,6 +308,29 @@ func TestBackupDownloadAndRestore(t *testing.T) {
 	}
 }
 
+// A backup file over the limit is refused without reading it all.
+func TestBackupRestoreTooLarge(t *testing.T) {
+	e := newEnv(t)
+	old := maxBackupFile
+	maxBackupFile = 64 << 10
+	t.Cleanup(func() { maxBackupFile = old })
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	fw, _ := mw.CreateFormFile("file", "b.tar.gz")
+	fw.Write(make([]byte, 4<<20))
+	mw.Close()
+	size := buf.Len()
+	req := e.req("POST", "/settings/backup/restore", &buf)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.Header.Set("X-Fetch", "1")
+	if ok, msg := e.do(req); ok || !strings.Contains(msg, "al massimo 300 MB") {
+		t.Errorf("answer: %v %q", ok, msg)
+	}
+	if read := size - buf.Len(); read > 128<<10 {
+		t.Errorf("read %d bytes of %d, the limit is %d", read, size, maxBackupFile)
+	}
+}
+
 // With test_instance: true the TEST INSTANCE stripe shows on every
 // page, the login one too; without the flag it is not there.
 func TestTestInstance(t *testing.T) {

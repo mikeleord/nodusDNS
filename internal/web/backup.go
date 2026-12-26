@@ -58,8 +58,12 @@ func (a *App) backupGet(w http.ResponseWriter, r *http.Request) {
 	io.Copy(w, f)
 }
 
+// maxBackupFile is the largest backup file accepted (a variable for the tests).
+var maxBackupFile int64 = 300 << 20
+
 // backupRestore: from an uploaded file or from an automatic copy (field name).
 func (a *App) backupRestore(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxBackupFile) // before FormValue, which reads the whole form
 	var src io.Reader
 	if name := r.FormValue("name"); name != "" {
 		f, err := a.Backup.Open(name)
@@ -70,10 +74,9 @@ func (a *App) backupRestore(w http.ResponseWriter, r *http.Request) {
 		defer f.Close()
 		src = f
 	} else {
-		r.Body = http.MaxBytesReader(w, r.Body, 300<<20)
 		f, _, err := r.FormFile("file")
 		if err != nil {
-			back(w, r, backupPath, "Error: choose the backup file")
+			back(w, r, backupPath, "Error: choose the backup file (300 MB at most)")
 			return
 		}
 		defer f.Close()

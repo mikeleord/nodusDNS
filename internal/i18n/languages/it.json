@@ -413,7 +413,7 @@
   "Error: choose how to verify the domain": "Errore: scegli come verificare il dominio",
   "Error: choose the plugin .zip file": "Errore: scegli il file .zip del plugin",
   "Error: choose the filter file": "Errore: scegli il file dei filtri",
-  "Error: choose the backup file": "Errore: scegli il file di backup",
+  "Error: choose the backup file (300 MB at most)": "Errore: scegli il file di backup (al massimo 300 MB)",
   "Error: choose a zone file (2 MB at most)": "Errore: scegli un file di zona (al massimo 2 MB)",
   "Error: invalid choice": "Errore: scelta non valida",
   "Error: enter a name (32 characters at most)": "Errore: scrivi un nome (al massimo 32 caratteri)",
