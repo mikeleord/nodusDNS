@@ -572,7 +572,15 @@ func (a *App) accountLang(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) accountSave(w http.ResponseWriter, r *http.Request) {
 	me, _ := userFrom(r)
+	key := "u:" + strings.ToLower(me.Username) // the same count as the login
+	done, wait := a.Limiter.Start(key)
+	if wait > 0 {
+		back(w, r, "/account", "Error: too many wrong attempts, try again in a few minutes")
+		return
+	}
+	defer done()
 	if !auth.Check(me.Pass, r.FormValue("old")) {
+		a.Limiter.Fail(key)
 		back(w, r, "/account", "Error: the current password is wrong")
 		return
 	}

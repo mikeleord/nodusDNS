@@ -952,3 +952,25 @@ func TestDefaultLanguageEnglish(t *testing.T) {
 		}
 	}
 }
+
+// Changing the password: the wrong attempts at the current one are counted,
+// and after the block not even the right one gets through.
+func TestAccountPasswordAttempts(t *testing.T) {
+	e := newEnv(t)
+	e.cookie = e.addUser("Guest", "viewer")
+	try := func(old string) (bool, string) {
+		return e.post("/account", url.Values{"old": {old}, "password": {"battery-horse-77"}, "password2": {"battery-horse-77"}})
+	}
+	for i := range auth.DefaultTries {
+		if ok, msg := try("wrong"); ok || !strings.Contains(msg, "password attuale è sbagliata") {
+			t.Fatalf("attempt %d: %v %q", i+1, ok, msg)
+		}
+	}
+	if ok, msg := try("horse-battery-9"); ok || !strings.Contains(msg, "troppi tentativi sbagliati") {
+		t.Fatalf("not blocked: %v %q", ok, msg)
+	}
+	e.app.Limiter.OK("u:guest")
+	if ok, msg := try("horse-battery-9"); !ok {
+		t.Fatalf("after the block: %q", msg)
+	}
+}
