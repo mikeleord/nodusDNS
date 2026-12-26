@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -972,5 +973,76 @@ func TestAccountPasswordAttempts(t *testing.T) {
 	e.app.Limiter.OK("u:guest")
 	if ok, msg := try("horse-battery-9"); !ok {
 		t.Fatalf("after the block: %q", msg)
+	}
+}
+
+// The port in the DoH addresses: internal, 443 behind a reverse proxy, or the
+// one written by hand. DoT and DoQ keep theirs.
+func TestPublicPort(t *testing.T) {
+	e := newEnv(t)
+	e.app.Store.SetSetting("server_name", "dns.home.example")
+	e.app.Listen.Now.HTTPS = 8443
+	e.app.Listen.Now.DoT, e.app.Listen.Now.DoQ = 853, 8853
+	id, err := e.app.Store.SaveDevice(store.Device{Name: "Phone", Ident: "phone-abcd2345", Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stampOf := func() (addr, host string) {
+		for _, s := range e.app.deviceInfo().Stamps {
+			if s.Name == "Stamp DoH" {
+				b, _ := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(s.Value, "sdns://"))
+				n := int(b[9])
+				h := b[9+1+n+1:]
+				return string(b[10 : 10+n]), string(h[1 : 1+int(h[0])])
+			}
+		}
+		t.Fatal("no DoH stamp")
+		return
+	}
+	for _, c := range []struct {
+		proxy, port, want string
+		direct            bool // devices reach this machine without anything in between
+	}{
+		{"", "", "dns.home.example:8443", true},
+		{"10.0.0.5", "", "dns.home.example", false},
+		{"10.0.0.5", "8444", "dns.home.example:8444", false},
+		{"", "443", "dns.home.example", false},
+		{"", "8443", "dns.home.example:8443", true},
+	} {
+		if ok, msg := e.post("/settings/protocols/proxy", url.Values{"http": {c.proxy}, "tcp": {""}, "port": {c.port}}); !ok {
+			t.Fatal(msg)
+		}
+		doh := "https://" + c.want + "/dns-query"
+		if _, b := e.get("/settings/devices"); !strings.Contains(b, `data-copy="`+doh+`"`) || !strings.Contains(b, "quic://dns.home.example:8853") {
+			t.Errorf("%+v: addresses", c)
+		}
+		dev := strconv.FormatInt(id, 10)
+		if _, b := e.get("/devices/d/" + dev); !strings.Contains(b, doh+"/phone-abcd2345") {
+			t.Errorf("%+v: device page", c)
+		}
+		if _, b := e.get("/settings/devices/policies.json?device=" + dev); !strings.Contains(b, `"`+doh+`/phone-abcd2345"`) {
+			t.Errorf("%+v: Firefox: %s", c, b)
+		}
+		if _, b := e.get("/settings/devices/apple.mobileconfig?proto=https&device=" + dev); !strings.Contains(b, "<string>"+doh+"/phone-abcd2345</string>") || strings.Contains(b, "ServerAddresses") {
+			t.Errorf("%+v: profile: %s", c, b)
+		}
+		if addr, host := stampOf(); host != c.want || (addr != "") != c.direct {
+			t.Errorf("%+v: stamp %q %q", c, addr, host)
+		}
+	}
+	for _, bad := range []string{"0", "65536", "-1", "abc"} {
+		if ok, _ := e.post("/settings/protocols/proxy", url.Values{"http": {"10.0.0.9"}, "port": {bad}}); ok || len(e.app.Filter.Proxies(filter.ProxyHTTP)) != 0 {
+			t.Errorf("port %q accepted", bad)
+		}
+	}
+	// DoT: name only, no address of the network card
+	if _, b := e.get("/settings/devices/apple.mobileconfig?proto=tls"); !strings.Contains(b, "<key>ServerName</key><string>dns.home.example</string>") || strings.Contains(b, "ServerAddresses") {
+		t.Errorf("DoT profile: %s", b)
+	}
+	// without a server name the profile needs the address
+	e.app.Store.SetSetting("server_name", "")
+	host := e.app.deviceInfo().Host
+	if _, b := e.get("/settings/devices/apple.mobileconfig?proto=https"); !strings.Contains(b, "<key>ServerAddresses</key><array><string>"+host+"</string></array>") {
+		t.Errorf("profile with only the IP (%s): %s", host, b)
 	}
 }

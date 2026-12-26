@@ -206,6 +206,7 @@ type devData struct {
 	On       map[string]bool
 	NameOK   bool   // the certificate covers the name (wildcard)
 	ServerIP string // for the MikroTik static record
+	Proxied  bool   // reverse proxy in front: the record may need its address
 }
 
 func (a *App) deviceOr404(w http.ResponseWriter, r *http.Request) (store.Device, bool) {
@@ -225,7 +226,7 @@ func (a *App) devPage(w http.ResponseWriter, r *http.Request) {
 	}
 	info := a.deviceInfo()
 	d := devData{Device: dev, Detected: a.detected(r.Context()), Crypt: a.Filter.Crypt(), Host: info.Host,
-		On: info.On, DoTPort: info.DoTPort, DoH: info.DoH + "/" + dev.Ident, ServerIP: info.IP}
+		On: info.On, DoTPort: info.DoTPort, DoH: info.DoH + "/" + dev.Ident, ServerIP: info.IP, Proxied: info.Proxied}
 	d.Seen, d.From = a.Devices.Clients.LastSeen(dev.ID)
 	if info.Public != "" && validIP(info.Public) {
 		d.ServerIP = info.Public

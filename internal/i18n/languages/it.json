@@ -1647,6 +1647,10 @@
   "Saves on this server, for 30 days, how many times a day each domain was requested or blocked in the whole network: never by whom. The names also end up in the backups. When off, the rankings stay only in memory; turning it off deletes the saved ones, but not those in backups already made.": "Salva su questo server, per 30 giorni, quante volte al giorno ogni dominio è stato richiesto o bloccato in tutta la rete: mai da chi. I nomi finiscono anche nei backup. Da spento, le classifiche stanno solo in memoria; spegnendolo si cancellano quelle salvate, ma non quelle nei backup già fatti.",
   "Recognised clients are the ones in Devices. For the ranking, the daily total of each of them is saved on this server for 30 days: turn it off to delete them. Count, list and unrecognised clients are kept only in memory and disappear on restart. Clients on another network using IPv6 are counted per network (/64), not per address.": "Riconosciuti sono quelli in Dispositivi. Per la classifica, il totale giornaliero di ognuno di loro si salva su questo server per 30 giorni: spegnila per cancellarli. Conteggio, elenco e client non riconosciuti stanno solo in memoria e spariscono al riavvio. I client di un'altra rete che usano IPv6 si contano per rete (/64), non per indirizzo.",
   "Domain rankings deleted from the disk: they stay in memory.": "Classifiche dei domini cancellate dal disco: restano in memoria.",
-  "Domain rankings saved on this server.": "Classifiche dei domini salvate su questo server."
+  "Domain rankings saved on this server.": "Classifiche dei domini salvate su questo server.",
+  "Public HTTPS port (empty = automatic)": "Porta HTTPS pubblica (vuota = automatica)",
+  "The port in the DoH addresses and in the iPhone profile. Automatic: 443 with a reverse proxy, otherwise the port of the HTTPS panel. Fill it in only if devices use another one.": "La porta negli indirizzi DoH e nel profilo iPhone. Automatica: 443 con un reverse proxy, altrimenti quella del pannello HTTPS. Scrivila solo se i dispositivi ne usano un'altra.",
+  "If the reverse proxy is on another machine, use its IP address instead of": "Se il reverse proxy è su un'altra macchina, usa il suo indirizzo IP al posto di",
+  "the port goes from 1 to 65535": "la porta va da 1 a 65535"
  }
 }

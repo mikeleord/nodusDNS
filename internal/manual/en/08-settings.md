@@ -42,6 +42,10 @@ location / {
 
 Caddy and Traefik already do it by themselves.
 
+With a proxy in this list the DoH addresses and the iPhone profile use port 443, the one of the proxy, instead of the one of the panel. If your proxy, or your router, uses another one, type it in "Public HTTPS port". DoT, DoQ and DoH3 do not go through the proxy and keep their own port.
+
+> When the port changes, the addresses already on the devices do not change by themselves: copy them again, or download the profile again.
+
 > Type only the proxy's address, never a whole network: those in this list can claim any address.
 
 ### PROXY protocol

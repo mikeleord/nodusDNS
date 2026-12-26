@@ -62,7 +62,7 @@
 <ol><li>{{t `Settings › Network & internet › Wi-Fi (or Ethernet) › network properties › DNS server assignment › Edit › Manual.`}}</li>
 <li>{{t `IPv4 on, preferred DNS`}} <code>{{.IP}}</code>.</li>
 <li>{{t `DNS encryption:`}} <i>{{t `Encrypted only (DNS over HTTPS)`}}</i>{{t `, template`}} <i>{{t `Manual`}}</i>{{t `, URL`}} <code>{{.DoH}}</code>.</li></ol>
-<p class="small muted">{{t `With PowerShell (administrator):`}} <code>{{t `Add-DnsClientDohServerAddress -ServerAddress`}} {{.IP}} -DohTemplate {{.DoH}} {{t `-AllowFallbackToUdp $false`}}</code></p></details>{{end}}
+<p class="small muted">{{t `With PowerShell (administrator):`}} <code>{{t `Add-DnsClientDohServerAddress -ServerAddress`}} {{.IP}} -DohTemplate {{.DoH}} {{t `-AllowFallbackToUdp $false`}}</code>.{{if .Proxied}} {{t `If the reverse proxy is on another machine, use its IP address instead of`}} <code>{{.IP}}</code>.{{end}}</p></details>{{end}}
 
 {{if and .On.dot (eq .DoTPort 853)}}<details><summary><b>{{t `Android`}}</b> {{t `(9 and later)`}}</summary>
 <ol><li>{{t `Settings › Network & internet (or Connections › More connection settings) ›`}} <i>{{t `Private DNS`}}</i>.</li>

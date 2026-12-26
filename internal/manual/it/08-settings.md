@@ -42,6 +42,10 @@ location / {
 
 Caddy e Traefik lo fanno già da soli.
 
+Con un proxy in questo elenco gli indirizzi DoH e il profilo iPhone usano la porta 443, quella del proxy, invece di quella del pannello. Se il tuo proxy, o il router, ne usa un'altra, scrivila in "Porta HTTPS pubblica". DoT, DoQ e DoH3 non passano dal proxy e tengono la loro porta.
+
+> Quando la porta cambia, gli indirizzi già messi nei dispositivi non cambiano da soli: copiali di nuovo, o scarica di nuovo il profilo.
+
 > Scrivi solo l'indirizzo del proxy, mai una rete intera: chi è in questo elenco può dichiarare qualunque indirizzo.
 
 ### PROXY protocol

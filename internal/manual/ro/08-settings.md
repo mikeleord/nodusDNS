@@ -42,6 +42,10 @@ location / {
 
 Caddy și Traefik o fac deja singure.
 
+Cu un proxy în această listă, adresele DoH și profilul pentru iPhone folosesc portul 443, cel al proxy-ului, în locul celui al panoului. Dacă proxy-ul tău sau routerul folosește altul, scrie-l în "Port HTTPS public". DoT, DoQ și DoH3 nu trec prin proxy și își păstrează portul.
+
+> Când portul se schimbă, adresele puse deja pe dispozitive nu se schimbă singure: copiază-le din nou sau descarcă din nou profilul.
+
 > Scrie doar adresa proxy-ului, niciodată o rețea întreagă: cine este în această listă poate declara orice adresă.
 
 ### PROXY protocol

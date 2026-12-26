@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"nodusdns/internal/filter"
 	"nodusdns/internal/i18n"
 	"nodusdns/internal/listen"
 	"nodusdns/internal/store"
@@ -155,7 +156,8 @@ type devicesData struct {
 	Host       string // name used in the addresses (ServerName or IP)
 	IP         string
 	On         map[string]bool // protocols on
-	DoH        string          // https://host[:port]/dns-query
+	DoH        string          // https://host[:port]/dns-query, with the public port
+	Proxied    bool            // reverse proxy in front of panel and DoH
 	DoTPort    int
 	DoQ        string // quic://host[:port]
 	Cert       certInfo
@@ -210,13 +212,17 @@ func (a *App) deviceInfo() devicesData {
 	for _, p := range listen.Protocols {
 		d.On[p] = now.On(p)
 	}
-	port := func(proto string, std int) string { // ":8853", or nothing if it is the standard one
-		if p := now.Port(proto); p != 0 && p != std {
+	suffix := func(p, std int) string { // ":8853", or nothing if it is the standard one
+		if p != 0 && p != std {
 			return ":" + strconv.Itoa(p)
 		}
 		return ""
 	}
-	d.DoH = "https://" + hostURL(d.Host) + port(listen.DoH, 443) + "/dns-query"
+	port := func(proto string, std int) string { return suffix(now.Port(proto), std) }
+	d.Proxied = a.proxied()
+	doh := a.dohPort()
+	dohHost := hostURL(d.Host) + suffix(doh, 443)
+	d.DoH = "https://" + dohHost + "/dns-query"
 	d.DoQ = "quic://" + hostURL(d.Host) + port(listen.DoQ, 853)
 	// in the stamps the port is always there, the name with the port only if it is not 443
 	at := func(proto string) string { return net.JoinHostPort(d.IP, strconv.Itoa(now.Port(proto))) }
@@ -225,8 +231,14 @@ func (a *App) deviceInfo() devicesData {
 		d.Stamps = append(d.Stamps, endpoint{"Stamp DoT", stamp(3, at(listen.DoT), d.Host, ""), "", false})
 	}
 	if d.On[listen.DoH] {
+		// through a proxy or a router the port is not on this address: the
+		// stamp has only the name, and the app looks it up
+		addr := ""
+		if !d.Proxied && doh == now.Port(listen.DoH) {
+			addr = at(listen.DoH)
+		}
 		d.Encrypted = append(d.Encrypted, endpoint{"DNS-over-HTTPS (DoH)", d.DoH, i18n.N("TCP · browsers, Windows 11, iPhone and Mac"), false})
-		d.Stamps = append(d.Stamps, endpoint{"Stamp DoH", stamp(2, at(listen.DoH), hostURL(d.Host)+port(listen.DoH, 443), "/dns-query"), i18n.N("for dnscrypt-proxy and apps that accept sdns://"), false})
+		d.Stamps = append(d.Stamps, endpoint{"Stamp DoH", stamp(2, addr, dohHost, "/dns-query"), i18n.N("for dnscrypt-proxy and apps that accept sdns://"), false})
 	}
 	if d.On[listen.DoH3] {
 		d.Encrypted = append(d.Encrypted, endpoint{"DNS-over-HTTP/3 (DoH3)", "h3://" + hostURL(d.Host) + port(listen.DoH3, 443) + "/dns-query", i18n.N("UDP · AdGuard app"), false})
@@ -241,6 +253,26 @@ func (a *App) deviceInfo() devicesData {
 		}
 	}
 	return d
+}
+
+// proxied: is there a reverse proxy in front of panel and DoH?
+func (a *App) proxied() bool { return len(a.Filter.Proxies(filter.ProxyHTTP)) > 0 }
+
+// dohPort: the port devices use for DoH. The one written in Settings ›
+// Protocols, otherwise the automatic one.
+func (a *App) dohPort() int {
+	if p, _ := strconv.Atoi(a.Store.Setting(publicPort, "")); p > 0 {
+		return p
+	}
+	return a.autoDoHPort()
+}
+
+// autoDoHPort: 443 behind a reverse proxy, otherwise the port of the HTTPS panel.
+func (a *App) autoDoHPort() int {
+	if a.proxied() {
+		return 443
+	}
+	return a.Listen.Now.Port(listen.DoH)
 }
 
 // hostURL: an IPv6 in the addresses goes in square brackets.
@@ -328,6 +360,10 @@ func (a *App) appleProfile(w http.ResponseWriter, r *http.Request) {
 	d := a.deviceInfo()
 	proto := r.FormValue("proto")
 	path := ""
+	// without a server name the address is the only thing the device has.
+	// With a name no address goes in the profile: the one of the network card
+	// is not reachable from outside, and the device would use only that
+	ip, _ := netip.ParseAddr(d.Host)
 	// with ?device=N the profile uses the addresses with the ID (administrators only)
 	if u, _ := userFrom(r); u.Role == store.RoleAdmin && r.FormValue("device") != "" {
 		id, _ := strconv.ParseInt(r.FormValue("device"), 10, 64)
@@ -362,11 +398,11 @@ func (a *App) appleProfile(w http.ResponseWriter, r *http.Request) {
 		proto = "https"
 		dns = "<key>DNSProtocol</key><string>HTTPS</string>\n<key>ServerURL</key><string>" + xmlEsc(d.DoH+path) + "</string>"
 	}
-	if ip := net.ParseIP(d.IP); ip != nil {
+	if ip.IsValid() {
 		dns += "\n<key>ServerAddresses</key><array><string>" + ip.String() + "</string></array>"
 	}
-	// away from home (non-local network) the private IP is not reachable: the
-	// profile applies only on the chosen Wi-Fi networks, or always
+	// a server that can be reached only from home: the profile applies only on
+	// the chosen Wi-Fi networks, otherwise always
 	var onDemand string
 	if ssids := strings.FieldsFunc(r.FormValue("ssid"), func(c rune) bool { return c == ',' || c == '\n' }); len(ssids) > 0 {
 		var list strings.Builder

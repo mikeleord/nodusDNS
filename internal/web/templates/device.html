@@ -14,7 +14,7 @@
 {{if .On.doh}}<details style="margin-top:8px"><summary><b>{{t `MikroTik`}}</b></summary>
 <pre class="zonefile">/ip dns static add name={{.Host}} address={{.ServerIP}}
 /ip dns set use-doh-server="{{.DoH}}" verify-doh-cert=yes allow-remote-requests=yes</pre>
-<p class="small muted">{{t `The first line lets the router find the server before DoH starts. The whole LAN uses this ID; a single computer or browser can have its own.`}}</p></details>
+<p class="small muted">{{t `The first line lets the router find the server before DoH starts. The whole LAN uses this ID; a single computer or browser can have its own.`}}{{if .Proxied}} {{t `If the reverse proxy is on another machine, use its IP address instead of`}} <code>{{.ServerIP}}</code>.{{end}}</p></details>
 <p style="margin:8px 0 0"><a class="btn ghost" href="/settings/devices/apple.mobileconfig?proto=https&amp;device={{$d.ID}}&amp;name=nodusDNS">{{t `Profile for iPhone, iPad and Mac`}}</a> <a class="btn ghost" href="/settings/devices/policies.json?device={{$d.ID}}">{{t `policies.json for Firefox`}}</a> {{help "devices#firefox-with-policies-json"}}</p>{{else}}<p class="small muted">{{t `DoH is off: turn it back on in`}} <a href="/settings/protocols">{{t `Protocols`}}</a>.</p>{{end}}
 <p class="small muted" style="margin:8px 0 0">{{t `The ID works like a password: anyone who knows it uses the DNS as this device.`}}</p>
 {{if and .Name (or .On.dot .On.doq)}}<p class="small" style="margin:6px 0 0">⚠️ {{t `With DoT and DoQ the ID travels in clear text, inside the server name (SNI): anyone who sees the traffic, for example a hotel Wi-Fi or the operator, can read it and use it. With DoH it stays encrypted. For important devices and for those you use away from home choose DoH.`}}</p>{{end}}

@@ -1647,6 +1647,10 @@
   "Saves on this server, for 30 days, how many times a day each domain was requested or blocked in the whole network: never by whom. The names also end up in the backups. When off, the rankings stay only in memory; turning it off deletes the saved ones, but not those in backups already made.": "Salvează pe acest server, timp de 30 de zile, de câte ori pe zi a fost cerut sau blocat fiecare domeniu în toată rețeaua: niciodată de către cine. Numele ajung și în copiile de rezervă. Când e oprit, clasamentele stau doar în memorie; la oprire se șterg cele salvate, dar nu și cele din copiile de rezervă deja făcute.",
   "Recognised clients are the ones in Devices. For the ranking, the daily total of each of them is saved on this server for 30 days: turn it off to delete them. Count, list and unrecognised clients are kept only in memory and disappear on restart. Clients on another network using IPv6 are counted per network (/64), not per address.": "Recunoscuți sunt cei din Dispozitive. Pentru clasament, totalul zilnic al fiecăruia se salvează pe acest server timp de 30 de zile: oprește-l ca să fie șterse. Numărul, lista și clienții nerecunoscuți stau doar în memorie și dispar la repornire. Clienții din altă rețea care folosesc IPv6 se numără pe rețea (/64), nu pe adresă.",
   "Domain rankings deleted from the disk: they stay in memory.": "Clasamentele domeniilor au fost șterse de pe disc: rămân în memorie.",
-  "Domain rankings saved on this server.": "Clasamentele domeniilor se salvează pe acest server."
+  "Domain rankings saved on this server.": "Clasamentele domeniilor se salvează pe acest server.",
+  "Public HTTPS port (empty = automatic)": "Port HTTPS public (gol = automat)",
+  "The port in the DoH addresses and in the iPhone profile. Automatic: 443 with a reverse proxy, otherwise the port of the HTTPS panel. Fill it in only if devices use another one.": "Portul din adresele DoH și din profilul pentru iPhone. Automat: 443 cu un reverse proxy, altfel portul panoului HTTPS. Completează-l doar dacă dispozitivele folosesc altul.",
+  "If the reverse proxy is on another machine, use its IP address instead of": "Dacă reverse proxy-ul este pe altă mașină, folosește adresa lui IP în loc de",
+  "the port goes from 1 to 65535": "portul este între 1 și 65535"
  }
 }

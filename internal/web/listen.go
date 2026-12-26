@@ -21,6 +21,9 @@ import (
 
 const protoPath = "/settings/protocols"
 
+// publicPort: setting with the HTTPS port seen by the devices, empty = automatic.
+const publicPort = "public_https_port"
+
 // Listen: the values of config.yaml needed by the table.
 type Listen struct {
 	WebListen      string // HTTP page
@@ -127,6 +130,8 @@ type protocolsData struct {
 	HasCert   bool
 	ProxyHTTP string
 	ProxyTCP  string
+	Port      string // public HTTPS port, empty = automatic
+	AutoPort  int
 	Out       string // outgoing proxy, without password
 }
 
@@ -135,12 +140,22 @@ func (a *App) protocolsPage(w http.ResponseWriter, r *http.Request) {
 		Listen: a.listenRows(), Form: a.listenForm(), HasCert: readCert(a.TLSCert).OK,
 		ProxyHTTP: strings.Join(a.Filter.Proxies(filter.ProxyHTTP), "\n"),
 		ProxyTCP:  strings.Join(a.Filter.Proxies(filter.ProxyTCP), "\n"),
-		Out:       a.Outbound.Redacted(),
+		Port:      a.Store.Setting(publicPort, ""), AutoPort: a.autoDoHPort(),
+		Out: a.Outbound.Redacted(),
 	})
 }
 
-// proxiesSave: the proxies in front of nodusDNS to trust.
+// proxiesSave: the proxies in front of nodusDNS to trust and the public HTTPS port.
 func (a *App) proxiesSave(w http.ResponseWriter, r *http.Request) {
+	port := strings.TrimSpace(r.FormValue("port"))
+	if port != "" {
+		n, err := strconv.Atoi(port)
+		if err != nil || n < 1 || n > 65535 {
+			back(w, r, protoPath, "Error: the port goes from 1 to 65535")
+			return
+		}
+		port = strconv.Itoa(n)
+	}
 	old := a.Filter.Proxies(filter.ProxyHTTP)
 	err := a.Filter.SetProxies(filter.ProxyHTTP, r.FormValue("http"))
 	if err == nil {
@@ -149,6 +164,10 @@ func (a *App) proxiesSave(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err != nil {
+		back(w, r, protoPath, "Error: "+err.Error())
+		return
+	}
+	if err := a.Store.SetSetting(publicPort, port); err != nil {
 		back(w, r, protoPath, "Error: "+err.Error())
 		return
 	}

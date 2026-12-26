@@ -37,6 +37,8 @@
 <label class="small"><b>{{t `Proxies with PROXY protocol`}}</b><textarea name="tcp" rows="2" style="width:100%;margin-top:4px;min-height:0" spellcheck="false" placeholder="{{t `e.g. 10.0.0.5`}}">{{.ProxyTCP}}</textarea>
 <span class="sub">{{t `HAProxy or load balancers for DNS, DoT, DNSCrypt and the panel. From these addresses the DNS accepts only requests with the PROXY protocol.`}}</span></label>
 </div>
+<label class="small" style="display:block;margin-top:8px"><b>{{t `Public HTTPS port (empty = automatic)`}}</b><br><input type="number" name="port" value="{{.Port}}" min="1" max="65535" placeholder="{{.AutoPort}}" style="width:7em;margin-top:4px">
+<span class="sub">{{t `The port in the DoH addresses and in the iPhone profile. Automatic: 443 with a reverse proxy, otherwise the port of the HTTPS panel. Fill it in only if devices use another one.`}}</span></label>
 <button style="margin-top:8px">{{t `Save`}}</button></form>
 </section>
 
