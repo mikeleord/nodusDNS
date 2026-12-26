@@ -265,6 +265,28 @@ func queryLogHealth(hm *health.Manager, status func() queryhistory.Status) {
 	})
 }
 
+// updatesHealth: on openSUSE dnsdist and Recursor are compiled by install.sh and no
+// package manager updates them. A daily timer (deploy/opensuse.sh) writes in
+// this file the newer versions, one "program installed newest" per line.
+func updatesHealth(hm *health.Manager, file string) {
+	hm.Add("updates", "Updates", func(context.Context) (bool, bool, string) {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			return true, false, "" // not openSUSE, or not checked yet
+		}
+		var list []string
+		for line := range strings.Lines(string(b)) {
+			if f := strings.Fields(line); len(f) == 3 {
+				list = append(list, fmt.Sprintf("%s %s (installed: %s)", f[0], f[2], f[1]))
+			}
+		}
+		if len(list) == 0 {
+			return true, false, "dnsdist and Recursor are the newest"
+		}
+		return false, true, "new version of " + strings.Join(list, ", ") + ": run install.sh again on the server"
+	})
+}
+
 // udpListening: is someone listening on this UDP port (IPv4 or IPv6)?
 func udpListening(port int) bool {
 	for _, f := range []string{"/proc/net/udp", "/proc/net/udp6"} {

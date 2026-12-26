@@ -1,6 +1,6 @@
 #!/bin/bash
 # Release packages in dist/: linux amd64 and arm64 binaries (without CGO),
-# one tar.gz per architecture with binary, install.sh, config.example.yaml,
+# one tar.gz per architecture with binary, install.sh, opensuse.sh, config.example.yaml,
 # LICENSE, THIRD-PARTY-LICENSES.txt, README.md and README.it.md, plus SHA256SUMS.
 #
 #   bash deploy/release.sh v0.1.0-beta.1
@@ -16,7 +16,7 @@ for ARCH in amd64 arm64; do
   N=nodusdns-$VER-linux-$ARCH
   mkdir -p "dist/$N"
   CGO_ENABLED=0 GOOS=linux GOARCH=$ARCH "$GO" build -trimpath -ldflags "$LDF" -o "dist/$N/nodusdns" .
-  cp install.sh config.example.yaml LICENSE README.md README.it.md "dist/$N/"
+  cp install.sh deploy/opensuse.sh config.example.yaml LICENSE README.md README.it.md "dist/$N/"
   # made again here: it always matches the modules and the Go of this build
   bash deploy/licenses.sh "dist/$N/THIRD-PARTY-LICENSES.txt"
   cmp -s THIRD-PARTY-LICENSES.txt "dist/$N/THIRD-PARTY-LICENSES.txt" \

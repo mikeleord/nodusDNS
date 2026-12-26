@@ -16,7 +16,7 @@ nodusDNS funcționează la fel în ambele cazuri. Se schimbă felul în care î�
 Dacă ai dubii, începe acasă: este mai simplu și nu ai nevoie de un domeniu.
 
 ## Ce îți trebuie
-- Debian sau Ubuntu cu systemd, pe procesor amd64 sau arm64.
+- Debian sau Ubuntu cu systemd, pe procesor amd64 sau arm64. Sau openSUSE Leap 16 pe amd64: acolo dnsdist și Recursor sunt compilate în timpul instalării, care durează cam o jumătate de oră și cere 4 GB de RAM (inclusiv swap) și 5 GB liberi pe disc. Panoul te anunță când apare o versiune nouă a celor două: pentru actualizare rulează din nou linia de instalare.
 - Un utilizator cu `sudo`.
 - Porturile 53, 80, 443 și 853 libere.
 - Acasă, o adresă IP fixă pentru server: rezerv-o în router.

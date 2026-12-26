@@ -89,3 +89,29 @@ func TestQueryLogHealth(t *testing.T) {
 		}
 	}
 }
+
+// openSUSE: a newer dnsdist or Recursor is something to check, not a failure.
+func TestUpdatesHealth(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "updates")
+	hm := &health.Manager{}
+	updatesHealth(hm, file)
+	for _, c := range []struct {
+		text, detail string
+		ok           bool
+	}{
+		{"-", "", true}, // no file: not openSUSE
+		{"", "dnsdist and Recursor are the newest", true},
+		{"dnsdist 2.1.4 2.1.5\n", "new version of dnsdist 2.1.5 (installed: 2.1.4): run install.sh again on the server", false},
+		{"broken line of text\n", "dnsdist and Recursor are the newest", true},
+	} {
+		if c.text != "-" {
+			if err := os.WriteFile(file, []byte(c.text), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		ok, warn, detail := hm.Probes[0].Run(context.Background())
+		if ok != c.ok || warn != !c.ok || detail != c.detail {
+			t.Errorf("%q: ok=%v warn=%v detail=%q", c.text, ok, warn, detail)
+		}
+	}
+}

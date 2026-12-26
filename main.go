@@ -192,6 +192,7 @@ func main() {
 
 	hm := health.New(db, nt)
 	setupHealth(hm, cfg, listenNow, fm, cm, bm)
+	updatesHealth(hm, filepath.Join(cfg.DataDir, "updates"))
 	go hm.Run(ctx)
 
 	go nt.Run(ctx)

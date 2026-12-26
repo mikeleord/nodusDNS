@@ -13,7 +13,7 @@ SELF=$(readlink -f "$0") REPO=$(dirname "$(dirname "$(readlink -f "$0")")")
 if [ "${1:-}" != --inside ]; then
   [ "$(id -u)" != 0 ] || { echo "run it as a normal user, never as root"; exit 1; }
   bad=0
-  for t in fresh fresh-files fresh-recursor fresh-config fresh-dnsdist fresh-kill fresh-retry \
+  for t in suse suse-fail fresh fresh-files fresh-recursor fresh-config fresh-dnsdist fresh-kill fresh-retry \
     update update-app update-recursor update-config update-port update-dnsdist update-active update-kill update-addr \
     update-once update-servfail update-dead update-copy update-nocopy update-older \
     uninstall repo repo-modern repo-libs terminal terminal-fail silent; do
@@ -131,6 +131,24 @@ for c in chown useradd userdel sleep systemd-detect-virt; do echo 'exit 0' | stu
 echo 'echo 2.0' | stub dpkg-query
 export PATH=$W/bin:$PATH
 
+# openSUSE with dnsdist and Recursor already compiled: compiling needs the real system
+case $T in suse*)
+  printf 'ID=opensuse-leap\nVERSION_ID=16.1\nPRETTY_NAME="openSUSE Leap 16.1"\n' >/etc/os-release
+  mkdir -p /var/lib/nodusdns-build /etc/NetworkManager
+  # the versions of deploy/opensuse.sh: without a network they are the newest
+  (. "$REPO/deploy/opensuse.sh"; printf 'dnsdist %s leap16.1\nrecursor %s leap16.1\n' "$SUSE_DNSDIST" "$SUSE_RECURSOR") >/var/lib/nodusdns-build/versions
+  rm -f /etc/dnsdist/dnsdist.conf # no package, no configuration
+  for c in pdns_recursor restorecon ldconfig; do echo 'exit 0' | stub $c; done
+  echo 'echo "zypper $*" >>$S/log; exit 1' | stub zypper
+  echo 'echo "apt used" >>$S/log; exit 1' | stub apt-get
+  echo 'echo "default via 192.0.2.1 dev eth0"' | stub ip
+  stub firewall-cmd <<'X'
+#!/bin/bash
+echo "firewall-cmd $*" >>$S/log
+case "$*" in *get-zone*) echo public ;; *list-ports*) echo 22/tcp 80/tcp ;; esac
+X
+esac
+
 # the "binary": version $1
 pkg() {
   mkdir -p "$W/pkg$1"
@@ -205,6 +223,25 @@ case $T in
     run 1 --uninstall || fail uninstall
     [ ! -e /etc/powerdns/recursor.yml ] || fail "our recursor.yml stayed"
     rm -rf /etc/nodusdns; same ;;
+  suse*) # NetworkManager, firewalld and the daily check, and then back
+    touch $S/on-NetworkManager.service $S/on-firewalld.service; rm -f $S/on-dnsdist.service $S/on-pdns-recursor.service
+    cp "$REPO/deploy/opensuse.sh" "$W/pkg1/"
+    snap >"$W/before"
+    if [ $T = suse-fail ]; then
+      export FAIL=dnsdist
+      if run 1; then fail "it had to fail"; fi
+      [ ! -e /var/lib/nodusdns-build/firewall ] || fail "ports opened before the final checks"
+    else
+      run 1 || fail "installation"
+      grep -q 'dns=none' /etc/NetworkManager/conf.d/90-nodusdns.conf || fail "NetworkManager"
+      [ "$(wc -l </var/lib/nodusdns-build/firewall)" = 6 ] && ! grep -q 80/tcp /var/lib/nodusdns-build/firewall || fail "ports"
+      [ -e $S/on-nodusdns-updates.timer.service ] || [ -e $S/on-nodusdns-updates.timer ] || fail "timer"
+      ! grep -qE '^zypper|apt used' $S/log || fail "packages touched"
+      run 1 --uninstall || fail uninstall
+      grep -q 'remove-port=853/udp' $S/log && ! grep -q 'remove-port=80/tcp' $S/log || fail "ports not closed"
+      rm -rf /etc/nodusdns
+    fi
+    same ;;
   update*)
     run 1 --no-pdns-repo || fail "installation"
     [ ! -e $S/copies ] || fail "a copy at the first installation"

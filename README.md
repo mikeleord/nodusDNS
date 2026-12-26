@@ -111,8 +111,8 @@ better choice.
 - **something proven.** The others have years of use and outside security
   reports behind them. nodusDNS is written by one person with the help of AI,
   and nobody outside the project has reviewed its security yet;
-- **Docker, Windows, macOS or a router.** nodusDNS runs only on Debian and
-  Ubuntu, and has no Docker image;
+- **Docker, Windows, macOS or a router.** nodusDNS runs only on Debian,
+  Ubuntu and openSUSE Leap 16, and has no Docker image;
 - **a small machine.** nodusDNS runs three services (dnsdist, PowerDNS
   Recursor and its own) and recommends 2 GB of RAM. AdGuard Home and Blocky
   are a single program;
@@ -134,7 +134,7 @@ better choice.
 | | nodusDNS | Pi-hole | AdGuard Home | Technitium | Blocky |
 |---|---|---|---|---|---|
 | Status | beta | established | established | established | established |
-| Runs on | Debian, Ubuntu | Linux | Linux, Windows, macOS, BSD | Linux, Windows, macOS | Linux and others, single binary |
+| Runs on | Debian, Ubuntu, openSUSE Leap | Linux | Linux, Windows, macOS, BSD | Linux, Windows, macOS | Linux and others, single binary |
 | Official Docker image | no | yes | yes | yes | yes |
 | Managed from | web panel | web panel | web panel | web panel | YAML file |
 | Finds names by itself (recursion) | yes | with Unbound, installed separately | no, uses forwarders | yes | no, uses forwarders |
@@ -207,6 +207,9 @@ Ports used on the server:
 ## Requirements
 
 - Debian or Ubuntu with systemd, on amd64 or arm64.
+- Or openSUSE Leap 16 on amd64. There the script compiles dnsdist and the
+  Recursor from the signed PowerDNS sources: the first installation takes about
+  half an hour and needs 4 GB of RAM (swap included) and 5 GB of free disk.
 - RAM: 2 GB recommended; it works with 1 GB, but more slowly.
 - Ports 53, 80, 443 and 853 free.
 - A user with `sudo`.

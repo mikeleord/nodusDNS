@@ -1,5 +1,5 @@
 #!/bin/bash
-# nodusDNS Community: one-command install (Debian/Ubuntu, systemd).
+# nodusDNS Community: one-command install (Debian/Ubuntu, openSUSE Leap 16; systemd).
 # Options and what it does: bash install.sh --help
 #
 #   curl -fsSL https://raw.githubusercontent.com/mikeleord/nodusDNS/v0.1.0-beta.2/install.sh | sudo bash
@@ -24,6 +24,8 @@ UNITS=/etc/systemd/system
 DD_CONF=/etc/dnsdist/dnsdist.conf
 REC_CONF=/etc/powerdns/recursor.yml
 ORIG=.nodusdns-orig
+# openSUSE only: what deploy/opensuse.sh left for the next runs
+SUSE_DONE=/var/lib/nodusdns-build/opensuse.sh
 
 YES=0 FROM_DIR="" FROM_RELEASE=0 RELEASE_URL="" PDNS_REPO=1 SWAP=1 BACKUP=1 UNINSTALL=0 PURGE=0
 SWAPFILE=/swapfile.nodusdns
@@ -132,7 +134,7 @@ low_ram_note() {
 }
 usage() {
   cat <<'USAGE'
-nodusDNS Community: one-command install (Debian/Ubuntu, systemd).
+nodusDNS Community: one-command install (Debian/Ubuntu, openSUSE Leap 16; systemd).
 
   sudo bash install.sh                     from the extracted package (binary next to the script)
   sudo bash install.sh --from-dir DIR      take the nodusdns binary from DIR
@@ -263,6 +265,8 @@ restore_system() {
     fi
   fi
   rm -f "$ETC/.resolved-was-enabled"
+  # shellcheck source=/dev/null
+  if [ -f "$SUSE_DONE" ]; then . "$SUSE_DONE"; suse_undo; fi
 }
 
 uninstall() {
@@ -287,19 +291,33 @@ uninstall() {
   else
     echo "   configuration and data stay in $ETC and $DATA (--purge deletes them)"
   fi
-  echo "dnsdist and pdns-recursor stay installed: sudo apt purge dnsdist pdns-recursor removes them."
+  if [ ! -f "$SUSE_DONE" ]; then
+    echo "dnsdist and pdns-recursor stay installed: sudo apt purge dnsdist pdns-recursor removes them."
+  elif [ "$PURGE" = 1 ]; then
+    suse_purge
+    echo "   deleted dnsdist and pdns-recursor, compiled here (the compilers stay)"
+  else
+    echo "dnsdist and pdns-recursor stay installed: --uninstall --purge removes them."
+  fi
   exit 0
 }
 [ "$UNINSTALL" = 1 ] && uninstall
 
-command -v apt-get >/dev/null || die "for now install.sh supports only Debian/Ubuntu (apt)"
 # shellcheck source=/dev/null
 OS_ID=$(. /etc/os-release && echo "$ID")
 # shellcheck source=/dev/null
 OS_CODENAME=$(. /etc/os-release && echo "${VERSION_CODENAME:-}")
 # shellcheck source=/dev/null
 OS_VERSION=$(. /etc/os-release && echo "${VERSION_ID:-}")
-ARCH=$(dpkg --print-architecture)
+FAMILY=debian
+if [ "$OS_ID" = opensuse-leap ] && [ "${OS_VERSION%%.*}" = 16 ]; then
+  FAMILY=suse
+  [ "$(uname -m)" = x86_64 ] || die "on openSUSE only x86_64 is supported for now"
+  ARCH=amd64
+else
+  command -v apt-get >/dev/null || die "install.sh supports only Debian/Ubuntu (apt) and openSUSE Leap 16"
+  ARCH=$(dpkg --print-architecture)
+fi
 case "$ARCH" in amd64|arm64) ;; *) die "unsupported architecture $ARCH (amd64, arm64)" ;; esac
 start_log
 WHAT=installation
@@ -442,6 +460,7 @@ elif [ "$FROM_RELEASE" = 0 ] && [ -f "$0" ] && [ -f "$(dirname "$0")/nodusdns" ]
   SRC=$(dirname "$0")/nodusdns
 fi
 if [ -z "$SRC" ]; then
+  command -v curl >/dev/null || [ "$FAMILY" != suse ] || die "curl is required: sudo zypper install curl"
   command -v curl >/dev/null || { apt-get update -qq </dev/null && apt-get install -y -qq curl ca-certificates </dev/null >/dev/null; }
   PKG=nodusdns-$VERSION-linux-$ARCH.tar.gz
   BASE=${RELEASE_URL:-$RELEASE_BASE/$VERSION}
@@ -459,6 +478,9 @@ if [ -z "$SRC" ]; then
   SRC=$TMP/nodusdns-$VERSION-linux-$ARCH/nodusdns
 fi
 [ -f "$SRC" ] || die "binary not found: $SRC (build it with bash deploy/build.sh or use --from-release)"
+SUSE=$(dirname "$SRC")/opensuse.sh
+[ "$FAMILY" != suse ] || [ -f "$SUSE" ] || SUSE=$(dirname "$SRC")/deploy/opensuse.sh # from the source tree
+[ "$FAMILY" != suse ] || [ -f "$SUSE" ] || die "opensuse.sh not found next to $SRC"
 # tried where it will be installed: /tmp may be mounted noexec
 mkdir -p "$(dirname "$BIN")"
 install -m 0755 "$SRC" "$BIN.check"
@@ -570,6 +592,11 @@ fi
 
 # ---- 3) dependencies ----
 step "Installing dnsdist and Recursor"
+if [ "$FAMILY" = suse ]; then
+  # shellcheck source=deploy/opensuse.sh
+  . "$SUSE"
+  suse_build
+else # Debian and Ubuntu, up to "fi # Debian and Ubuntu"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq </dev/null
 apt-get install -y -qq ca-certificates curl gnupg openssl bind9-dnsutils iproute2 </dev/null
@@ -655,8 +682,10 @@ fi
 apt-get install -y -qq -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
   dnsdist pdns-recursor </dev/null
 for p in dnsdist pdns-recursor; do echo "   $p $(dpkg-query -W -f='${Version}' "$p")"; done
+fi # Debian and Ubuntu
 
 start_guard # from here on a failure puts everything back
+[ "$FAMILY" != suse ] || suse_install
 step "Freeing port $DNS_PORT"
 
 # ---- 4) port 53: systemd-resolved without stub ----
@@ -917,6 +946,7 @@ fi
 for u in nodusdns dnsdist pdns-recursor; do
   systemctl is-active --quiet "$u" || die "$u is not active: systemctl status $u"
 done
+[ "$FAMILY" != suse ] || suse_finish
 INSTALL_OK=1 # nothing after this can fail the installation
 URL=https://$DNS_IP
 [ "$HTTPS_PORT" = 443 ] || URL=$URL:$HTTPS_PORT

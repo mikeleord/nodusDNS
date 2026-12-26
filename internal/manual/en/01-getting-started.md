@@ -16,7 +16,7 @@ nodusDNS works the same way in both cases. What changes is how it recognises you
 If in doubt, start at home: it is simpler and you do not need a domain.
 
 ## What you need
-- Debian or Ubuntu with systemd, on an amd64 or arm64 processor.
+- Debian or Ubuntu with systemd, on an amd64 or arm64 processor. Or openSUSE Leap 16 on amd64: there dnsdist and the Recursor are compiled during the installation, which takes about half an hour and needs 4 GB of RAM (swap included) and 5 GB of free disk. The panel tells you when a newer version of the two is out: run the installation line again to update them.
 - A user with `sudo`.
 - Ports 53, 80, 443 and 853 free.
 - At home, a fixed IP address for the server: reserve it in the router.
