@@ -330,6 +330,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /settings/page", a.blockPageSave)
 	mux.HandleFunc("GET /settings/page/preview", a.blockPagePreview)
 	mux.HandleFunc("POST /settings/option", a.settingsOption)
+	mux.HandleFunc("POST /settings/rankings", a.rankingsSave)
 	mux.HandleFunc("GET /settings/devices", a.devicesPage)
 	mux.HandleFunc("POST /settings/certificates/name", a.serverNameSave)
 	mux.HandleFunc("GET /settings/devices/apple.mobileconfig", a.appleProfile)
@@ -406,6 +407,7 @@ type pageData struct {
 	RegOn   bool             // temporary query log on
 	RegLeft int              // minutes to the end
 	HistOn  bool             // query log on disk on
+	RankOn  bool             // domain rankings on disk
 	Data    any
 }
 
@@ -436,6 +438,7 @@ func (a *App) renderTpl(w http.ResponseWriter, r *http.Request, page, tpl, title
 		pd.RegOn, pd.RegLeft = true, minutesLeft(reg.Until)
 	}
 	pd.HistOn = a.History.On()
+	pd.RankOn = a.domainsSaved()
 	if h, ok := data.(histData); ok && h.Live {
 		st.Running, pd.Status.Running = false, false // a refresh would empty the live view
 	}
@@ -489,6 +492,8 @@ func back(w http.ResponseWriter, r *http.Request, path, msg string) {
 	}
 	http.Redirect(w, r, path, http.StatusSeeOther)
 }
+
+func (a *App) domainsSaved() bool { return a.Store.Setting(stats.DomainsSetting, "0") == "1" }
 
 func (a *App) statsPage(w http.ResponseWriter, r *http.Request) {
 	d := statsData{Snapshot: a.Stats.Snapshot(a.TopN)}
@@ -887,6 +892,7 @@ type securityData struct {
 	Labels         []store.Label
 	UnknownMax     int
 	TopClients     bool
+	SaveDomains    bool // domain rankings on disk
 	ListClients    bool
 	PublicQPS      int
 	IDQPS          int
@@ -930,6 +936,7 @@ func (a *App) securityPage(w http.ResponseWriter, r *http.Request) {
 		Labels:         labels,
 		UnknownMax:     a.Devices.UnknownMax(),
 		TopClients:     a.Devices.TopOn(),
+		SaveDomains:    a.domainsSaved(),
 		ListClients:    a.Devices.ListOn(),
 		PublicQPS:      a.Filter.PublicQPS(),
 		IDQPS:          a.Filter.IDQPS(),

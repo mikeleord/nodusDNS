@@ -13,6 +13,7 @@ import (
 	"nodusdns/internal/cdb"
 	"nodusdns/internal/filter"
 	"nodusdns/internal/notify"
+	"nodusdns/internal/stats"
 	"nodusdns/internal/store"
 )
 
@@ -180,6 +181,55 @@ func TestClients(t *testing.T) {
 	}
 	if a, _ := c.Count(now.Add(25 * time.Hour)); a != 0 {
 		t.Errorf("after 25 hours: %d", a)
+	}
+}
+
+// The totals of the devices in the list survive a restart, the unrecognised
+// clients and any address do not.
+func TestClientsRestart(t *testing.T) {
+	m, _ := newManager(t)
+	now := time.Now()
+	start := func() (*Clients, *stats.RankDisk) {
+		c, d := NewClients(), stats.NewRankDisk(m.St)
+		c.SetKeep(true, m.TopOn())
+		c.Keep(d)
+		return c, d
+	}
+	m.St.SetSetting("clients_top", "1")
+	c, d := start()
+	for range 3 {
+		c.Seen([]byte{1, 2, 3, 4}, 7, now)
+	}
+	c.Seen([]byte{1, 2, 3, 4}, 8, now)
+	c.Seen([]byte{10, 0, 0, 1}, 0, now)
+	if err := d.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	if rows, _ := m.St.Rankings(); len(rows) != 2 || rows[0].Name != "7" || rows[0].N != 3 {
+		t.Fatalf("on disk: %+v", rows)
+	}
+	c, d = start()
+	// silent for more than 24 hours: it leaves the count, not the ranking
+	if a, _ := c.Count(now); a != 0 {
+		t.Errorf("%d clients", a)
+	}
+	if top := c.Top(5); len(top) != 2 || top[0].Dev != 7 || top[0].Count != 3 || !top[0].Known {
+		t.Fatalf("%+v", top)
+	}
+	// deleted: whoever gets the same number starts from zero
+	if err := c.ForgetDevice(7); err != nil {
+		t.Fatal(err)
+	}
+	if top := c.Top(5); len(top) != 1 || top[0].Dev != 8 {
+		t.Fatalf("%+v", top)
+	}
+	// ranking off: nothing is left
+	if err := c.SetKeep(true, false); err != nil {
+		t.Fatal(err)
+	}
+	d.Flush()
+	if rows, _ := m.St.Rankings(); len(rows) != 0 || c.Top(5) != nil {
+		t.Fatalf("%+v", rows)
 	}
 }
 

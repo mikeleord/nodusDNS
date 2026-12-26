@@ -16,12 +16,12 @@ Este valabilă pentru toată rețeaua și oprește listele, serviciile, blocări
 ## Grafice și clasamente
 - **Ultimele 24 de ore**: o bară la fiecare 30 de minute. Rămâne și după o repornire.
 - **Ultimele 30 de zile**: doar totalurile zilei.
-- **Cele mai cerute domenii** și **Domenii blocate**: clasamentele de la pornire.
-- **Cei mai activi clienți**: se pornește sau se oprește în [Setări › Securitate](/settings/security#client).
-- **După tipul cererii**: A este o adresă IPv4, AAAA una IPv6, HTTPS parametrii de conectare ai unui site.
+- **Cele mai cerute domenii** și **Domenii blocate**: clasamentele din ultimele 30 de zile. După o repornire o iau de la zero, dacă nu pornești salvarea lor în [Setări › Securitate](/settings/security#rankings).
+- **Cei mai activi clienți**: se pornește sau se oprește în [Setări › Securitate](/settings/security#client). Pentru dispozitivele din listă cuprinde ultimele 30 de zile și rămâne după o repornire; cei nerecunoscuți o iau de la zero.
+- **După tipul cererii**, ultimele 30 de zile: A este o adresă IPv4, AAAA una IPv6, HTTPS parametrii de conectare ai unui site.
 
 ## Ce rămâne înregistrat
-În mod implicit nodusDNS nu ține un registru cu cine ce a vizitat. Un administrator poate porni un [registru temporar](/manual/resolution#temporary-log), care stă doar în memorie și se oprește singur. Clasamentele și clienții sunt doar în memorie și dispar la repornire. Pe disc nodusDNS salvează totalurile fiecărei zile și, timp de 8 zile, cele ale fiecărei jumătăți de oră: doar numere. Pentru [dispozitivele urmărite](/settings/watched) salvează și ora ultimei cereri, niciodată domeniile.
+În mod implicit nodusDNS nu ține un registru cu cine ce a vizitat. Un administrator poate porni un [registru temporar](/manual/resolution#temporary-log), care stă doar în memorie și se oprește singur. Pe disc nodusDNS salvează totalurile fiecărei zile, cele ale fiecărei jumătăți de oră timp de 8 zile și cele ale fiecărui tip de cerere timp de 30 de zile: doar numere. Dacă pornești clasamentul clienților, salvează timp de 30 de zile și câte cereri pe zi a făcut fiecare dispozitiv din listă, niciodată adresa lui sau domeniile. Dacă pornești salvarea clasamentelor domeniilor, salvează timp de 30 de zile și de câte ori pe zi a fost cerut sau blocat fiecare domeniu, niciodată de către cine. Restul stă doar în memorie și dispare la repornire. Pentru [dispozitivele urmărite](/settings/watched) salvează și ora ultimei cereri, niciodată domeniile.
 
 ## Starea serviciului
 În fiecare minut nodusDNS verifică DNS-ul, Recursor, Internetul, listele, certificatul, spațiul pe disc și copiile de backup. O problemă apare aici cu roșu și, dacă ai activat un canal, sosește și ca [alertă](/manual/settings#alerts).

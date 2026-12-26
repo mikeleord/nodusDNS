@@ -216,6 +216,9 @@ Avvisa se in 24 ore troppi dispositivi non sono in elenco (0 = mai). Qui si acce
 
 Qui scegli anche dopo quanti indirizzi diversi in 24 ore avvisare se lo stesso dispositivo arriva da molte reti (predefinito 5, 0 = mai). Di solito vuol dire che il suo indirizzo personale (ID) è finito ad altri: in [Dispositivi](/devices) creane uno nuovo. Un telefono che passa spesso da casa al 4G cambia indirizzo: se l'avviso arriva per niente, alza la soglia. Si tengono solo impronte degli indirizzi, in memoria.
 
+### Classifiche del Cruscotto
+Spento di serie: le classifiche dei domini stanno solo in memoria. Da acceso, nodusDNS salva su questo server quante volte al giorno ogni dominio è stato richiesto o bloccato in tutta la rete, così restano dopo un riavvio. Tiene al massimo i primi 1.000 di ogni giorno, per 30 giorni, mai da chi. I nomi finiscono anche nei [backup](#backup). Spegnendolo si cancellano subito quelli salvati, ma non quelli nei backup già fatti.
+
 ### Accesso al pannello
 Dopo alcune password sbagliate l'accesso si blocca per 1 minuto, e il tempo raddoppia a ogni errore. Predefiniti: 5 tentativi, al massimo 30 minuti.
 

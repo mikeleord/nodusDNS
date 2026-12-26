@@ -216,6 +216,9 @@ Alerts you if in 24 hours too many devices are not in the list (0 = never). Here
 
 Here you also choose after how many different addresses in 24 hours to alert you if the same device comes from many networks (default 5, 0 = never). It usually means its personal address (ID) has ended up with someone else: create a new one in [Devices](/devices). A phone that often moves between home and 4G changes address: if the alert is useless, raise the threshold. Only fingerprints of the addresses are kept, in memory.
 
+### Dashboard rankings
+Off by default: the rankings of the domains stay only in memory. When on, nodusDNS saves on this server how many times a day each domain was requested or blocked in the whole network, so that they survive a restart. It keeps at most the first 1,000 of each day, for 30 days, never by whom. The names also end up in the [backups](#backup). Turning it off deletes the saved ones right away, but not those in backups already made.
+
 ### Panel login
 After a few wrong passwords the login is blocked for 1 minute, and the time doubles at every error. Defaults: 5 attempts, at most 30 minutes.
 

@@ -77,7 +77,8 @@ It runs on your own server, and the filter has no cloud account behind it.
   only on your server, without IP addresses unless you ask, with a space
   limit and CSV or JSON export.
 - **Clients**: how many in the last 24 hours and how many unrecognised, with
-  an alert above a threshold. In memory only.
+  an alert above a threshold. In memory only; the optional ranking of the most
+  active ones saves the daily totals of the devices in the list.
 - **How to connect**: the panel shows the addresses to use, guides for each
   system, the DNS Stamp, a `.mobileconfig` profile for iPhone, iPad and Mac
   and a `policies.json` for Firefox.

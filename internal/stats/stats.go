@@ -1,28 +1,32 @@
 // Package stats keeps the aggregated counters in memory.
-// No IPs, no time for single queries. Only the totals of the day and of each
-// half hour go to disk (how many queries and how many blocked), without
-// domains: the rankings start again from zero after a restart.
+// No IPs, no time for single queries. The totals of the day and of each half
+// hour go to disk (how many queries and how many blocked), and so do the daily
+// totals of the request types. The domain rankings only if the administrator
+// turns it on (see rank.go): otherwise they start again from zero after a restart.
 package stats
 
 import (
 	"context"
+	"errors"
 	"log"
 	"sort"
 	"strings"
 	"sync"
 	"time"
+
+	"nodusdns/internal/store"
 )
 
 type Stats struct {
 	mu         sync.Mutex
 	started    time.Time
-	maxDomains int
 	total      uint64
 	blocked    uint64
-	byType     map[string]uint64
-	domains    map[string]uint64
-	blockedDom map[string]uint64
-	other      uint64 // queries on domains beyond the maxDomains limit
+	byType     *Rank
+	domains    *Rank
+	blockedDom *Rank
+	disk       *RankDisk
+	other      uint64 // queries on domains beyond the limit of a day
 	// trend of the last 24 hours in 30-minute slots (totals only)
 	slots [slotCount]slot
 }
@@ -49,11 +53,25 @@ func (s *Stats) slotFor(now time.Time) *slot {
 func New(maxDomains int) *Stats {
 	return &Stats{
 		started:    time.Now(),
-		maxDomains: maxDomains,
-		byType:     map[string]uint64{},
-		domains:    map[string]uint64{},
-		blockedDom: map[string]uint64{},
+		byType:     NewRank(store.RankType, 100, 0),
+		domains:    NewRank(store.RankDomain, maxDomains, rankKeep),
+		blockedDom: NewRank(store.RankBlocked, maxDomains, rankKeep),
 	}
+}
+
+// Keep makes the rankings survive a restart: the request types always, the
+// domains only if domains is true. To be called before the first query.
+func (s *Stats) Keep(d *RankDisk, domains bool) {
+	s.disk = d
+	d.Attach(s.byType, true)
+	d.Attach(s.domains, domains)
+	d.Attach(s.blockedDom, domains)
+}
+
+// SaveDomains: whether to save the domain rankings too; turned off, they are
+// deleted from the disk and stay in memory.
+func (s *Stats) SaveDomains(on bool) error {
+	return errors.Join(s.disk.Set(s.domains, on), s.disk.Set(s.blockedDom, on))
 }
 
 // AddQuery records a query. blocked=true if dnsdist blocked it.
@@ -73,7 +91,7 @@ func (s *Stats) AddQuery(qname string, qtype uint32, blocked bool) {
 		return
 	}
 	s.total++
-	s.byType[TypeName(qtype)]++
+	s.byType.Add(TypeName(qtype))
 	s.inc(s.domains, name)
 }
 
@@ -86,25 +104,17 @@ func (s *Stats) Reclassify(qname string, qtype uint32) {
 	if s.total > 0 {
 		s.total--
 	}
-	if s.byType[TypeName(qtype)] > 0 {
-		s.byType[TypeName(qtype)]--
-	}
-	if s.domains[name] > 1 {
-		s.domains[name]--
-	} else {
-		delete(s.domains, name)
-	}
+	s.byType.Sub(TypeName(qtype))
+	s.domains.Sub(name)
 	s.slotFor(time.Now()).blocked++
 	s.blocked++
 	s.inc(s.blockedDom, name)
 }
 
-func (s *Stats) inc(m map[string]uint64, k string) {
-	if _, ok := m[k]; !ok && len(m) >= s.maxDomains {
+func (s *Stats) inc(r *Rank, k string) {
+	if !r.Add(k) {
 		s.other++
-		return
 	}
-	m[k]++
 }
 
 type Count struct {
@@ -112,6 +122,7 @@ type Count struct {
 	Count uint64 `json:"count"`
 }
 
+// Snapshot: counters since start; the rankings are those of the last 30 days.
 type Snapshot struct {
 	Since      time.Time `json:"since"`
 	Total      uint64    `json:"total"`
@@ -134,15 +145,16 @@ type Point struct {
 }
 
 func (s *Stats) Snapshot(top int) Snapshot {
+	types, domains, blocked := s.byType.Top(0), s.domains.Top(top), s.blockedDom.Top(top)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	snap := Snapshot{
 		Since:      s.started,
 		Total:      s.total,
 		Blocked:    s.blocked,
-		ByType:     topN(s.byType, 0),
-		TopDomains: topN(s.domains, top),
-		TopBlocked: topN(s.blockedDom, top),
+		ByType:     types,
+		TopDomains: domains,
+		TopBlocked: blocked,
 		OverLimit:  s.other,
 	}
 	now := time.Now().Truncate(slotLen)
@@ -170,6 +182,11 @@ func topN(m map[string]uint64, n int) []Count {
 	for k, v := range m {
 		out = append(out, Count{k, v})
 	}
+	return first(out, n)
+}
+
+// first sorts and keeps the first n (0 = all).
+func first(out []Count, n int) []Count {
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Count != out[j].Count {
 			return out[i].Count > out[j].Count

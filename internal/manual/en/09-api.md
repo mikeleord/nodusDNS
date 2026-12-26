@@ -28,7 +28,7 @@ A token cannot change users, certificates, networks and backups: those need the 
 |---|---|---|---|
 | GET | `/api/v1/status` | version, health checks, pause, certificate expiry, free disk space | read only |
 | GET | `/api/v1/token` | name and type of the token in use | read only |
-| GET | `/api/v1/stats` | totals, 24 hours, rankings | read only |
+| GET | `/api/v1/stats` | totals, 24 hours, rankings of the last 30 days | read only |
 | GET | `/api/v1/metrics` | metrics for [Prometheus](#prometheus) | read only |
 | GET | `/api/v1/check?domain=` | tells whether a domain is blocked and by what | read only |
 | POST | `/api/v1/pause` | pauses the blocking | full |
@@ -130,7 +130,7 @@ What you get:
 
 | Entity | What it shows or does |
 |---|---|
-| Queries, Blocked queries, Blocked share | since nodusDNS started, with rankings and query types as attributes |
+| Queries, Blocked queries, Blocked share | since nodusDNS started, with rankings and query types of the last 30 days as attributes |
 | The same three, last 24 hours | they stay after a restart |
 | Problems | on when a health check is not fine, things only to check included; the `level` attribute says `warning` or `failure` |
 | Open problems | how many checks are not fine |

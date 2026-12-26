@@ -46,28 +46,28 @@
 
 <div class="cols">
 <section class="panel">
-<header><h2>{{t `Most requested domains`}} {{help "dashboard#charts-and-rankings"}}</h2></header>
+<header><h2>{{t `Most requested domains`}} {{help "dashboard#charts-and-rankings"}}</h2><p>{{t `last 30 days`}}{{if not $.RankOn}} · {{t `in memory only`}}{{end}}</p></header>
 {{if .TopDomains}}<div class="rows">{{$m := topmax .TopDomains}}{{range .TopDomains}}
-<div class="row" tabindex="0" data-tip="{{t `%s: %d queries since nodusDNS started` .Name .Count}}"><span class="name" style="--w:{{pct .Count $m}}%">{{.Name}}</span><span class="n">{{.Count}}</span></div>{{end}}</div>
+<div class="row" tabindex="0" data-tip="{{t `%s: %d queries in the last 30 days` .Name .Count}}"><span class="name" style="--w:{{pct .Count $m}}%">{{.Name}}</span><span class="n">{{.Count}}</span></div>{{end}}</div>
 {{else}}<p class="empty-note">{{t `No data yet.`}}</p>{{end}}
 </section>
 <section class="panel">
-<header><h2>{{t `Blocked domains`}}</h2></header>
+<header><h2>{{t `Blocked domains`}}</h2><p>{{t `last 30 days`}}{{if not $.RankOn}} · {{t `in memory only`}}{{end}}</p></header>
 {{if .TopBlocked}}<div class="rows">{{$m := topmax .TopBlocked}}{{range .TopBlocked}}
-<div class="row red" tabindex="0" data-tip="{{t `%s: blocked %d times since nodusDNS started` .Name .Count}}"><span class="name" style="--w:{{pct .Count $m}}%">{{.Name}}</span><span class="n">{{.Count}}</span></div>{{end}}</div>
+<div class="row red" tabindex="0" data-tip="{{t `%s: blocked %d times in the last 30 days` .Name .Count}}"><span class="name" style="--w:{{pct .Count $m}}%">{{.Name}}</span><span class="n">{{.Count}}</span></div>{{end}}</div>
 {{else}}<p class="empty-note">{{t `No blocks so far.`}}</p>{{end}}
 </section>
 </div>
 
 {{if .TopOn}}<section class="panel">
-<header><h2>{{t `Most active clients`}} {{help "dashboard#charts-and-rankings"}}</h2><p>{{t `in memory only, never on disk`}}</p></header>
+<header><h2>{{t `Most active clients`}} {{help "dashboard#charts-and-rankings"}}</h2><p>{{t `devices: last 30 days · unrecognised: in memory only`}}</p></header>
 {{if .TopClients}}<div class="rows">{{$m := (index .TopClients 0).Count}}{{range .TopClients}}
 <div class="row"><span class="name" style="--w:{{pct .Count $m}}%">{{.Name}}{{if not .Known}} <span class="badge">{{t `unrecognised`}}</span>{{end}}</span><span class="n">{{.Count}}</span></div>{{end}}</div>
 {{else}}<p class="empty-note">{{t `No data yet.`}}</p>{{end}}
 </section>{{end}}
 
 <section class="panel" >
-<header><h2>{{t `By request type`}}</h2><p>{{t `Only resolved requests`}}</p></header>
+<header><h2>{{t `By request type`}}</h2><p>{{t `Only resolved requests`}} · {{t `last 30 days`}}</p></header>
 {{if .ByType}}<div class="rows">{{$m := topmax .ByType}}{{range .ByType}}
 <div class="row"><span class="name" style="--w:{{pct .Count $m}}%">{{.Name}}</span><span class="n">{{.Count}}</span></div>{{end}}</div>
 {{else}}<p class="empty-note">{{t `No data yet.`}}</p>{{end}}

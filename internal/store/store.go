@@ -121,7 +121,7 @@ func Open(path string, catalog []CatalogEntry) (*Store, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
-	if _, err := db.Exec(schema); err != nil {
+	if _, err := db.Exec(schema + rankingsSchema); err != nil {
 		return nil, err
 	}
 	// it holds password hashes and two-step verification keys:

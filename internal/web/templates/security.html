@@ -189,13 +189,20 @@
 <label><input type="checkbox" name="list" value="1"{{if .ListClients}} checked{{end}}> {{t `list detected ones in Devices`}}</label>
 <label><input type="checkbox" name="top" value="1"{{if .TopClients}} checked{{end}}> {{t `show the most active clients on the Dashboard`}}</label>
 <button>{{t `Save`}}</button></form>
-<p class="small muted" style="margin:6px 0 0">{{t `Recognised clients are the ones in Devices. Count, list and ranking are kept only in memory and disappear on restart. Clients on another network using IPv6 are counted per network (/64), not per address.`}}</p>
+<p class="small muted" style="margin:6px 0 0">{{t `Recognised clients are the ones in Devices. For the ranking, the daily total of each of them is saved on this server for 30 days: turn it off to delete them. Count, list and unrecognised clients are kept only in memory and disappear on restart. Clients on another network using IPv6 are counted per network (/64), not per address.`}}</p>
 <form method="post" action="/settings/id-addresses" class="formrow">
 <label for="id-addrs">{{t `Alert when a device comes from`}}</label>
 <input type="number" id="id-addrs" name="max" min="0" max="100" value="{{.IDAddrsMax}}" style="width:90px">
 <span>{{t `different addresses in 24 hours (0 = never)`}}</span>
 <button>{{t `Save`}}</button></form>
 <p class="small muted" style="margin:6px 0 0">{{t `Default 5. If a device's personal address (ID) ends up with someone else, they use it from different networks: the alert goes to the channels in Alerts, at most one a day per device. A phone moving between home and 4G changes address often: raise the threshold if you get useless alerts. Only fingerprints of the addresses are kept, in memory.`}}</p>
+</section>
+
+<section class="panel" id="rankings">
+<header><h2>{{t `Dashboard rankings`}} {{help "settings#dashboard-rankings"}}</h2></header>
+<div class="rows"><div class="row"><span><b>{{t `Keep the domain rankings after a restart`}}</b><span class="sub">{{t `Saves on this server, for 30 days, how many times a day each domain was requested or blocked in the whole network: never by whom. The names also end up in the backups. When off, the rankings stay only in memory; turning it off deletes the saved ones, but not those in backups already made.`}}</span></span>
+<form method="post" action="/settings/rankings"><input type="hidden" name="on" value="{{if .SaveDomains}}0{{else}}1{{end}}">
+<label class="switch"><input type="checkbox" {{if .SaveDomains}}checked{{end}} data-autosubmit aria-label="{{t `Keep the domain rankings after a restart`}}"><span></span></label></form></div></div>
 </section>
 
 <section class="panel">

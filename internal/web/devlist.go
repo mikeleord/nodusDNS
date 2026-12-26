@@ -5,6 +5,7 @@ package web
 import (
 	"context"
 	"fmt"
+	"log"
 	"net/http"
 	"net/netip"
 	"slices"
@@ -16,6 +17,7 @@ import (
 	"nodusdns/internal/devices"
 	"nodusdns/internal/filter"
 	"nodusdns/internal/i18n"
+	"nodusdns/internal/stats"
 	"nodusdns/internal/store"
 )
 
@@ -162,6 +164,13 @@ func (a *App) saveDevice(d store.Device) (int64, error) {
 		}
 		return 0, err
 	}
+	if d.ID == 0 {
+		// the number may be the one of a deleted device, whose last queries
+		// arrived after the deletion
+		if err := a.Devices.Clients.ForgetDevice(id); err != nil {
+			log.Printf("devices: %v", err)
+		}
+	}
 	return id, a.Devices.Changed()
 }
 
@@ -283,6 +292,9 @@ func (a *App) devDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.Devices.Changed()
+	if err := a.Devices.Clients.ForgetDevice(pathID(r)); err != nil {
+		log.Printf("devices: %v", err)
+	}
 	a.watchReload()
 	http.Redirect(w, r, devPath, http.StatusSeeOther)
 }
@@ -667,7 +679,10 @@ func (a *App) clientsSave(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	a.Devices.Clients.SetKeep(list == "1", top == "1")
+	if err := a.Devices.Clients.SetKeep(list == "1", top == "1"); err != nil {
+		back(w, r, secPath, "Error: "+err.Error())
+		return
+	}
 	back(w, r, secPath, "Saved.")
 }
 
@@ -685,6 +700,24 @@ func (a *App) idAddrsSave(w http.ResponseWriter, r *http.Request) {
 	back(w, r, secPath, "Saved.")
 }
 
+// rankingsSave: whether the domain rankings go to disk.
+func (a *App) rankingsSave(w http.ResponseWriter, r *http.Request) {
+	on := r.FormValue("on") == "1"
+	v, msg := "0", i18n.N("Domain rankings deleted from the disk: they stay in memory.")
+	if on {
+		v, msg = "1", i18n.N("Domain rankings saved on this server.")
+	}
+	err := a.Store.SetSetting(stats.DomainsSetting, v)
+	if err == nil {
+		err = a.Stats.SaveDomains(on)
+	}
+	if err != nil {
+		back(w, r, secPath, "Error: "+err.Error())
+		return
+	}
+	back(w, r, secPath, msg)
+}
+
 // topClients: the ranking with the device names.
 func (a *App) topClients() []devices.TopClient {
 	top := a.Devices.Clients.Top(a.TopN)
@@ -693,10 +726,14 @@ func (a *App) topClients() []devices.TopClient {
 	for _, d := range devs {
 		names[d.ID] = d.Name
 	}
-	for i, t := range top {
-		if n := names[t.Dev]; n != "" {
-			top[i].Name = n
+	out := top[:0]
+	for _, t := range top {
+		if t.Dev != 0 {
+			if t.Name = names[t.Dev]; t.Name == "" {
+				continue // just deleted
+			}
 		}
+		out = append(out, t)
 	}
-	return top
+	return out
 }

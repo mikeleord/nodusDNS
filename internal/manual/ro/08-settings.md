@@ -216,6 +216,9 @@ Te anunță dacă în 24 de ore prea multe dispozitive nu sunt în listă (0 = n
 
 Tot aici alegi după câte adrese diferite în 24 de ore să fii avertizat dacă același dispozitiv vine din multe rețele (implicit 5, 0 = niciodată). De obicei înseamnă că adresa lui personală (ID) a ajuns la alții: creează una nouă în [Dispozitive](/devices). Un telefon care trece des de acasă pe 4G își schimbă adresa: dacă avertizarea e inutilă, mărește pragul. Se păstrează doar amprentele adreselor, în memorie.
 
+### Clasamentele din Panou
+Oprit implicit: clasamentele domeniilor stau doar în memorie. Când e pornit, nodusDNS salvează pe acest server de câte ori pe zi a fost cerut sau blocat fiecare domeniu în toată rețeaua, așa că rămân după o repornire. Păstrează cel mult primele 1.000 din fiecare zi, timp de 30 de zile, niciodată de către cine. Numele ajung și în [copiile de rezervă](#backup). La oprire se șterg imediat cele salvate, dar nu și cele din copiile de rezervă deja făcute.
+
 ### Acces la panou
 După câteva parole greșite accesul se blochează 1 minut, iar timpul se dublează la fiecare eroare. Implicit: 5 încercări, cel mult 30 de minute.
 

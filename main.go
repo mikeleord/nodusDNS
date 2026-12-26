@@ -233,6 +233,12 @@ func main() {
 		}
 		st.Load(ps)
 	}
+	// rankings of the Dashboard: before the first query
+	ranks := stats.NewRankDisk(db)
+	st.Keep(ranks, db.Setting(stats.DomainsSetting, "0") == "1")
+	dm.Clients.Keep(ranks)
+	ranksDone := make(chan struct{})
+	go ranks.Run(ctx, ranksDone)
 	go st.PersistDaily(ctx, db.AddDaily, func(ps []stats.Point) error {
 		hs := make([]store.HalfHour, 0, len(ps))
 		for _, p := range ps {
@@ -453,6 +459,10 @@ func main() {
 	}
 	select {
 	case <-dailyDone:
+	case <-sctx.Done():
+	}
+	select {
+	case <-ranksDone:
 	case <-sctx.Done():
 	}
 	qh.Stop() // writes the rows still in memory

@@ -29,6 +29,7 @@ import (
 	"nodusdns/internal/cdb"
 	"nodusdns/internal/filter"
 	"nodusdns/internal/notify"
+	"nodusdns/internal/stats"
 	"nodusdns/internal/store"
 )
 
@@ -380,7 +381,8 @@ func (m *Manager) UnknownMax() int {
 	return DefaultUnknownMax
 }
 
-// TopOn: ranking of the clients in the Dashboard, in memory only.
+// TopOn: ranking of the clients in the Dashboard. The totals of the devices in
+// the list go to disk, the unrecognised clients stay in memory.
 func (m *Manager) TopOn() bool { return m.St.Setting("clients_top", "0") == "1" }
 
 // ListOn: the list of detected devices, in memory only.
@@ -441,6 +443,7 @@ const (
 )
 
 // Clients counts the distinct clients of the last 24 hours, in memory only.
+// On disk go only the totals of the devices in the list, for the ranking.
 // Whoever is on the same local network counts once per MAC, even if it has several
 // addresses. The real address is kept only for the list of detected clients and the
 // ranking, and disappears when both are off.
@@ -455,6 +458,9 @@ type Clients struct {
 	// for each device, from which addresses (IPv6: /64 networks) it came:
 	// only fingerprints with random seed and time of the last query, in memory
 	addrs map[int64]map[uint64]time.Time
+
+	devs *stats.Rank // queries of each device in the list, last 30 days
+	disk *stats.RankDisk
 }
 
 type clientKey struct {
@@ -476,7 +482,15 @@ var seed = maphash.MakeSeed()
 func fingerprint[T comparable](v T) uint64 { return maphash.Comparable(seed, v) }
 
 func NewClients() *Clients {
-	return &Clients{seen: map[clientKey]*client{}, neigh: map[netip.Addr]neighbor{}, addrs: map[int64]map[uint64]time.Time{}}
+	return &Clients{seen: map[clientKey]*client{}, neigh: map[netip.Addr]neighbor{}, addrs: map[int64]map[uint64]time.Time{},
+		devs: stats.NewRank(store.RankDevice, clientMax, 0)}
+}
+
+// Keep makes the totals of the devices survive a restart. To be called before
+// the first query.
+func (c *Clients) Keep(d *stats.RankDisk) {
+	c.disk = d
+	d.Attach(c.devs, c.top)
 }
 
 // Seen: a query from from; dev = device recognised by dnsdist (0 =
@@ -519,7 +533,11 @@ func (c *Clients) Seen(from []byte, dev int64, now time.Time) {
 		x.ip, x.mac = a, mac
 	}
 	if c.top {
-		x.n++
+		if dev != 0 {
+			c.devs.Add(strconv.FormatInt(dev, 10))
+		} else {
+			x.n++
+		}
 	}
 }
 
@@ -564,8 +582,29 @@ func (c *Clients) forget(match func(a netip.Addr, mac string) bool) {
 }
 
 // SetKeep turns the list of detected clients and the ranking on or off; with both
-// off the addresses are deleted.
-func (c *Clients) SetKeep(list, top bool) {
+// off the addresses are deleted. Without the ranking its totals are deleted,
+// from the disk too.
+func (c *Clients) SetKeep(list, top bool) error {
+	c.setKeep(list, top)
+	if !top {
+		if err := c.disk.Forget(c.devs, ""); err != nil {
+			return err
+		}
+	}
+	return c.disk.Set(c.devs, top)
+}
+
+// ForgetDevice removes what is known of a device: SQLite can give its number
+// to the next one, which must not inherit the totals.
+func (c *Clients) ForgetDevice(dev int64) error {
+	c.mu.Lock()
+	delete(c.seen, clientKey{dev: dev})
+	delete(c.addrs, dev)
+	c.mu.Unlock()
+	return c.disk.Forget(c.devs, strconv.FormatInt(dev, 10))
+}
+
+func (c *Clients) setKeep(list, top bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.list, c.top = list, top
@@ -582,16 +621,21 @@ func (c *Clients) SetKeep(list, top bool) {
 // TopClient: a row of the ranking.
 type TopClient struct {
 	Dev   int64
-	Name  string // device name, or address
+	Name  string // address; empty for a device in the list
 	Count uint64
 	Known bool
 }
 
-// Top: the clients with most queries (nil if the ranking is off).
+// Top: the clients with most queries (nil if the ranking is off): the devices
+// in the list over the last 30 days, the others since they were first seen.
 func (c *Clients) Top(n int) []TopClient {
+	var out []TopClient
+	for _, x := range c.devs.Top(n) {
+		id, _ := strconv.ParseInt(x.Name, 10, 64)
+		out = append(out, TopClient{Dev: id, Count: x.Count, Known: true})
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	var out []TopClient
 	for k, x := range c.seen {
 		if x.n == 0 {
 			continue

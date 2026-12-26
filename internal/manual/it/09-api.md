@@ -28,7 +28,7 @@ Un token non può cambiare utenti, certificati, reti e backup: per quelli serve 
 |---|---|---|---|
 | GET | `/api/v1/status` | versione, controlli di salute, pausa, scadenza del certificato, spazio libero | sola lettura |
 | GET | `/api/v1/token` | nome e tipo del token in uso | sola lettura |
-| GET | `/api/v1/stats` | totali, 24 ore, classifiche | sola lettura |
+| GET | `/api/v1/stats` | totali, 24 ore, classifiche degli ultimi 30 giorni | sola lettura |
 | GET | `/api/v1/metrics` | metriche per [Prometheus](#prometheus) | sola lettura |
 | GET | `/api/v1/check?domain=` | dice se un dominio è bloccato e da cosa | sola lettura |
 | POST | `/api/v1/pause` | sospende il blocco | completo |
@@ -130,7 +130,7 @@ Cosa ottieni:
 
 | Entità | Cosa mostra o fa |
 |---|---|
-| Richieste, Richieste bloccate, Quota bloccata | dall'avvio di nodusDNS, con classifiche e tipi di richiesta come attributi |
+| Richieste, Richieste bloccate, Quota bloccata | dall'avvio di nodusDNS, con classifiche e tipi di richiesta degli ultimi 30 giorni come attributi |
 | Le stesse tre, ultime 24 ore | restano dopo un riavvio |
 | Problemi | acceso se un controllo di salute non è a posto, anche se è solo da controllare; l'attributo `level` dice `warning` (da controllare) o `failure` (guasto) |
 | Problemi aperti | quanti controlli non sono a posto |

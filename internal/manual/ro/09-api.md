@@ -28,7 +28,7 @@ Un token nu poate schimba utilizatori, certificate, rețele și backupuri: pentr
 |---|---|---|---|
 | GET | `/api/v1/status` | versiune, verificări de stare, pauză, expirarea certificatului, spațiul liber | doar citire |
 | GET | `/api/v1/token` | numele și tipul tokenului folosit | doar citire |
-| GET | `/api/v1/stats` | totaluri, 24 de ore, clasamente | doar citire |
+| GET | `/api/v1/stats` | totaluri, 24 de ore, clasamente din ultimele 30 de zile | doar citire |
 | GET | `/api/v1/metrics` | metrici pentru [Prometheus](#prometheus) | doar citire |
 | GET | `/api/v1/check?domain=` | spune dacă un domeniu este blocat și de ce anume | doar citire |
 | POST | `/api/v1/pause` | suspendă blocarea | complet |
@@ -130,7 +130,7 @@ Ce obții:
 
 | Entitate | Ce arată sau ce face |
 |---|---|
-| Interogări, Interogări blocate, Procent blocat | de la pornirea nodusDNS, cu clasamentele și tipurile de interogări ca atribute |
+| Interogări, Interogări blocate, Procent blocat | de la pornirea nodusDNS, cu clasamentele și tipurile de interogări din ultimele 30 de zile ca atribute |
 | Aceleași trei, ultimele 24 de ore | rămân după o repornire |
 | Probleme | aprins când o verificare de stare nu e în regulă, chiar dacă e doar de verificat; atributul `level` spune `warning` (de verificat) sau `failure` (defecțiune) |
 | Probleme deschise | câte verificări nu sunt în regulă |

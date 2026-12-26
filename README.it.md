@@ -75,7 +75,8 @@ Gira sul tuo server e il filtro non dipende da un account nel cloud.
   Spento di serie. Salvato solo sul tuo server, senza indirizzi IP se non lo
   chiedi, con un limite di spazio ed esportazione in CSV o JSON.
 - **Client**: quanti nelle ultime 24 ore e quanti non riconosciuti, con un
-  avviso sopra una soglia. Solo in memoria.
+  avviso sopra una soglia. Solo in memoria; la classifica facoltativa dei più
+  attivi salva i totali giornalieri dei dispositivi in elenco.
 - **Come collegarli**: la pagina mostra gli indirizzi da usare, le guide per
   ogni sistema, il DNS Stamp, un profilo `.mobileconfig` per iPhone, iPad e
   Mac e un `policies.json` per Firefox.
