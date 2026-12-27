@@ -636,8 +636,10 @@ pdns_repo() { # $1 branch (e.g. dnsdist-21), $2 package
   install -d -m 0755 /etc/apt/keyrings
   if [ ! -s "$key" ]; then
     curl -fsSL "$PDNS_KEY_URL" -o "$TMP/pdns.asc" || die "PowerDNS repository key not downloaded ($PDNS_KEY_URL)"
-    gpg --show-keys --with-colons "$TMP/pdns.asc" 2>/dev/null | grep -q "^fpr:::::::::$PDNS_KEY_FPR:" \
-      || die "PowerDNS repository key not recognised"
+    keys=$(gpg --show-keys --with-colons "$TMP/pdns.asc" 2>/dev/null || true)
+    # exactly one key, and it is PowerDNS's: a file with a second key is refused
+    { [ "$(grep -c '^pub:' <<<"$keys")" = 1 ] && grep -q "^fpr:::::::::$PDNS_KEY_FPR:" <<<"$keys"; } \
+      || die "PowerDNS repository key not recognised (the file must contain exactly one key)"
     install -m 0644 "$TMP/pdns.asc" "$key"
   fi
   apt_source "$list" "$url" "$code-$ch" main "$key"

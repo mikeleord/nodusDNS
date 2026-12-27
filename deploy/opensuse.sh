@@ -78,8 +78,10 @@ suse_source() {
   curl -fsSL --retry 2 -o "$TMP/$f" "$SUSE_REPO/$1/Packages/${2:0:1}/$f" || { warn "sources of $2 $3 not downloaded"; return 1; }
   if [ ! -d "$TMP/rpmdb" ]; then
     curl -fsSL --retry 2 "$PDNS_KEY_URL" -o "$TMP/pdns.asc" || { warn "PowerDNS key not downloaded"; return 1; }
-    [ "$(gpg --show-keys --with-colons "$TMP/pdns.asc" 2>/dev/null | grep '^fpr:' | head -n1)" = "fpr:::::::::$PDNS_KEY_FPR:" ] \
-      || die "PowerDNS key not recognised"
+    keys=$(gpg --show-keys --with-colons "$TMP/pdns.asc" 2>/dev/null || true)
+    # exactly one key, and it is PowerDNS's: a file with a second key is refused
+    { [ "$(grep -c '^pub:' <<<"$keys")" = 1 ] && grep -q "^fpr:::::::::$PDNS_KEY_FPR:" <<<"$keys"; } \
+      || die "PowerDNS key not recognised (the file must contain exactly one key)"
     rpm --dbpath "$TMP/rpmdb" --import "$TMP/pdns.asc" || die "PowerDNS key not usable"
   fi
   # "signatures" must be there: rpm says OK also for a package without a signature
