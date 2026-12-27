@@ -59,7 +59,7 @@ jobs:
           pre=()
           case "$GITHUB_REF_NAME" in *-*) pre=(--prerelease) ;; esac
           {
-            echo "Install (Debian or Ubuntu, amd64 or arm64):"
+            echo "Install (Debian or Ubuntu on amd64 or arm64, openSUSE Leap 16 on amd64):"
             echo
             echo '```bash'
             echo "curl -fsSL https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_REF_NAME/install.sh | sudo bash"

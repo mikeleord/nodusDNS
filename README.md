@@ -56,6 +56,8 @@ It runs on your own server, and the filter has no cloud account behind it.
   its own switch and port.
 - **Proxy**: works behind a reverse proxy (`X-Forwarded-For`) or a load
   balancer (PROXY protocol), and can go out through an HTTP or SOCKS5 proxy.
+  Behind a reverse proxy the DoH addresses use port 443, or the one you
+  choose.
 - **Devices with an ID**: each device has its own addresses
   (`https://dns.example.com/dns-query/<id>` and `<id>.dns.example.com`).
   nodusDNS recognises it even when its IP changes and, if you want, away from
@@ -79,6 +81,9 @@ It runs on your own server, and the filter has no cloud account behind it.
 - **Clients**: how many in the last 24 hours and how many unrecognised, with
   an alert above a threshold. In memory only; the optional ranking of the most
   active ones saves the daily totals of the devices in the list.
+- **Domain rankings**: the most requested and the most blocked of the last 30
+  days. In memory only; if you want them to survive a restart, nodusDNS saves
+  how many times a day each domain was requested or blocked, never by whom.
 - **How to connect**: the panel shows the addresses to use, guides for each
   system, the DNS Stamp, a `.mobileconfig` profile for iPhone, iPad and Mac
   and a `policies.json` for Firefox.
@@ -90,12 +95,13 @@ It runs on your own server, and the filter has no cloud account behind it.
   You can also upload your own.
 - **Health check** every minute. **Alerts** go to ntfy, Telegram, a webhook
   or email.
-- **Backup** and restore from the panel, with an automatic copy every day
-  (the last 7 are kept).
+- **Backup** and restore from the panel, with an automatic copy every day and
+  one before every update (the last 7 are kept).
 - **Users**: administrator or read-only. The panel is in English, Italian
   and Romanian.
-- **REST API** with read-only or full tokens, for Home Assistant and other
-  programs.
+- **Home Assistant**: an integration to download from the panel, with
+  counters, health checks and the switch that pauses the blocking.
+- **REST API** with read-only or full tokens, for other programs.
 - **Manual** inside the panel: works without Internet and matches the
   installed version.
 - **WebAssembly plugins** in a sandbox (see [Plugins](#plugins)).
@@ -276,6 +282,7 @@ sudo bash install.sh --from-dir ~/nodusdns --yes
 | `--from-release [V]` | download release V (without V, the script's own)               |
 | `--release-url URL`  | download the packages from another address                     |
 | `--no-swap`          | do not offer the swap file (with less than 2 GB of RAM and no swap); at the end the script reminds you how to turn it on |
+| `--no-backup`        | update without the copy of the settings that every update makes first |
 | `--no-pdns-repo`     | dnsdist and Recursor from the distribution only, instead of the newer of that and the PowerDNS repository |
 | `--dns-ip IP`        | address of the server that devices will use                    |
 | `--dns-port N`       | DNS port (53)                                                  |
@@ -288,8 +295,14 @@ sudo bash install.sh --from-dir ~/nodusdns --yes
 
 ### What the script does
 
+- On an update, first saves a full copy of the settings. If the copy fails,
+  the update does not start.
 - Installs dnsdist from the official PowerDNS repository, which has DoQ and
   DoH3. It also installs PowerDNS Recursor.
+- On openSUSE Leap 16 it compiles both instead, and opens the ports in
+  firewalld. If you change a port later from the panel, open it in firewalld
+  yourself. Once a day it checks for new versions and the panel tells you: to
+  update them, run the script again.
 - Moves systemd-resolved off port 53. The service stays on, so at boot the
   system still waits for the network. `/etc/resolv.conf` points to nodusDNS,
   with 9.9.9.9 and 1.1.1.1 as a fallback for this machine only: the devices
@@ -617,7 +630,9 @@ through [GitHub Sponsors](https://github.com/sponsors/mikeleord), once or
 every month. Donations help maintain the project and add features; they do not
 unlock anything.
 
-Reporting a problem, correcting a translation or telling a friend helps too.
+Reporting a problem, correcting a translation or telling a friend helps too:
+see [CONTRIBUTING.md](CONTRIBUTING.md). For a security problem do not open a
+public issue: follow [SECURITY.md](SECURITY.md).
 
 ## License
 

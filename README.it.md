@@ -55,6 +55,8 @@ Gira sul tuo server e il filtro non dipende da un account nel cloud.
   con il suo interruttore e la sua porta.
 - **Proxy**: funziona dietro un reverse proxy (`X-Forwarded-For`) o un
   bilanciatore (PROXY protocol), e può uscire da un proxy HTTP o SOCKS5.
+  Dietro un reverse proxy gli indirizzi DoH usano la porta 443, o quella che
+  scegli tu.
 - **Dispositivi con un ID**: ogni dispositivo ha i suoi indirizzi
   (`https://dns.tuodominio.it/dns-query/<id>` e `<id>.dns.tuodominio.it`).
   nodusDNS lo riconosce anche se cambia IP e, se vuoi, anche fuori casa.
@@ -77,6 +79,9 @@ Gira sul tuo server e il filtro non dipende da un account nel cloud.
 - **Client**: quanti nelle ultime 24 ore e quanti non riconosciuti, con un
   avviso sopra una soglia. Solo in memoria; la classifica facoltativa dei più
   attivi salva i totali giornalieri dei dispositivi in elenco.
+- **Classifiche dei domini**: i più richiesti e i più bloccati degli ultimi 30
+  giorni. Solo in memoria; se vuoi che restino dopo un riavvio, nodusDNS salva
+  quante volte al giorno ogni dominio è stato richiesto o bloccato, mai da chi.
 - **Come collegarli**: la pagina mostra gli indirizzi da usare, le guide per
   ogni sistema, il DNS Stamp, un profilo `.mobileconfig` per iPhone, iPad e
   Mac e un `policies.json` per Firefox.
@@ -88,12 +93,13 @@ Gira sul tuo server e il filtro non dipende da un account nel cloud.
   caricarne uno tuo.
 - **Controllo di salute** ogni minuto. Gli **avvisi** arrivano su ntfy,
   Telegram, un webhook o email.
-- **Backup** e ripristino dal pannello, con una copia automatica ogni giorno
-  (tiene le ultime 7).
+- **Backup** e ripristino dal pannello, con una copia automatica ogni giorno e
+  una prima di ogni aggiornamento (tiene le ultime 7).
 - **Utenti**: amministratore o sola lettura. Il pannello è in italiano,
   inglese e rumeno.
-- **API REST** con token in sola lettura o completi, per Home Assistant e altri
-  programmi.
+- **Home Assistant**: un'integrazione da scaricare dal pannello, con contatori,
+  controlli di salute e l'interruttore che mette in pausa il blocco.
+- **API REST** con token in sola lettura o completi, per altri programmi.
 - **Manuale** dentro il pannello: funziona senza Internet e segue la versione
   installata.
 - **Plugin** WebAssembly in un ambiente chiuso (vedi [Plugin](#plugin)).
@@ -275,6 +281,7 @@ sudo bash install.sh --from-dir ~/nodusdns --yes
 | `--from-release [V]` | scarica la release V (senza V, quella dello script)            |
 | `--release-url URL`  | scarica i pacchetti da un altro indirizzo                      |
 | `--no-swap`          | non propone il file di swap (con meno di 2 GB di RAM e senza swap); alla fine lo script ricorda come attivarlo |
+| `--no-backup`        | aggiorna senza la copia delle impostazioni che ogni aggiornamento fa prima |
 | `--no-pdns-repo`     | dnsdist e Recursor solo dalla distribuzione, invece della versione più nuova tra quella e il repository PowerDNS |
 | `--dns-ip IP`        | indirizzo del server che i dispositivi useranno                |
 | `--dns-port N`       | porta DNS (53)                                                 |
@@ -287,8 +294,14 @@ sudo bash install.sh --from-dir ~/nodusdns --yes
 
 ### Cosa fa lo script
 
+- In un aggiornamento, per prima cosa salva una copia completa delle
+  impostazioni. Se la copia fallisce, l'aggiornamento non parte.
 - Installa dnsdist dal repository ufficiale PowerDNS, che ha DoQ e DoH3.
   Installa anche PowerDNS Recursor.
+- Su openSUSE Leap 16 invece li compila tutti e due, e apre le porte in
+  firewalld. Se poi cambi una porta dal pannello, aprila tu in firewalld. Una
+  volta al giorno controlla se ci sono versioni nuove e il pannello te lo dice:
+  per aggiornarli rilancia lo script.
 - Toglie systemd-resolved dalla porta 53. Il servizio resta acceso, così
   all'avvio il sistema aspetta ancora la rete. `/etc/resolv.conf` punta a
   nodusDNS, con 9.9.9.9 e 1.1.1.1 di riserva solo per questa macchina: i
@@ -617,7 +630,8 @@ ogni mese. Le donazioni servono a mantenere il progetto e ad aggiungere
 funzioni; non sbloccano niente.
 
 Aiuta anche segnalare un problema, correggere una traduzione o parlarne a un
-amico.
+amico: vedi [CONTRIBUTING.md](CONTRIBUTING.md). Per un problema di sicurezza
+non aprire una issue pubblica: segui [SECURITY.md](SECURITY.md).
 
 ## Licenza
 
