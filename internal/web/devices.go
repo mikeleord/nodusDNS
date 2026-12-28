@@ -224,31 +224,27 @@ func (a *App) deviceInfo() devicesData {
 	dohHost := hostURL(d.Host) + suffix(doh, 443)
 	d.DoH = "https://" + dohHost + "/dns-query"
 	d.DoQ = "quic://" + hostURL(d.Host) + port(listen.DoQ, 853)
-	// in the stamps the port is always there, the name with the port only if it is not 443
-	at := func(proto string) string { return net.JoinHostPort(d.IP, strconv.Itoa(now.Port(proto))) }
+	// the stamps have only the name (with the port if it is not the standard one)
+	// and the app looks it up: the address of the network card cannot be reached
+	// from outside, and an address with the port is refused by dnscrypt-proxy
 	if d.On[listen.DoT] {
 		d.Encrypted = append(d.Encrypted, endpoint{"DNS-over-TLS (DoT)", d.Host + port(listen.DoT, 853), i18n.N("TCP · Android \"Private DNS\", Linux, routers"), false})
-		d.Stamps = append(d.Stamps, endpoint{"Stamp DoT", stamp(3, at(listen.DoT), d.Host, ""), "", false})
+		d.Stamps = append(d.Stamps, endpoint{"Stamp DoT", stamp(3, hostURL(d.Host)+port(listen.DoT, 853), ""), "", false})
 	}
 	if d.On[listen.DoH] {
-		// through a proxy or a router the port is not on this address: the
-		// stamp has only the name, and the app looks it up
-		addr := ""
-		if !d.Proxied && doh == now.Port(listen.DoH) {
-			addr = at(listen.DoH)
-		}
 		d.Encrypted = append(d.Encrypted, endpoint{"DNS-over-HTTPS (DoH)", d.DoH, i18n.N("TCP · browsers, Windows 11, iPhone and Mac"), false})
-		d.Stamps = append(d.Stamps, endpoint{"Stamp DoH", stamp(2, addr, dohHost, "/dns-query"), i18n.N("for dnscrypt-proxy and apps that accept sdns://"), false})
+		d.Stamps = append(d.Stamps, endpoint{"Stamp DoH", stamp(2, dohHost, "/dns-query"), i18n.N("for dnscrypt-proxy and apps that accept sdns://"), false})
 	}
 	if d.On[listen.DoH3] {
 		d.Encrypted = append(d.Encrypted, endpoint{"DNS-over-HTTP/3 (DoH3)", "h3://" + hostURL(d.Host) + port(listen.DoH3, 443) + "/dns-query", i18n.N("UDP · AdGuard app"), false})
 	}
 	if d.On[listen.DoQ] {
 		d.Encrypted = append(d.Encrypted, endpoint{"DNS-over-QUIC (DoQ)", d.DoQ, i18n.N("UDP · AdGuard app, some routers"), false})
-		d.Stamps = append(d.Stamps, endpoint{"Stamp DoQ", stamp(4, at(listen.DoQ), d.Host, ""), "", false})
+		d.Stamps = append(d.Stamps, endpoint{"Stamp DoQ", stamp(4, hostURL(d.Host)+port(listen.DoQ, 853), ""), "", false})
 	}
 	if d.On[listen.DNSCrypt] && a.DNSCrypt != nil {
-		if s, err := a.DNSCrypt.Stamp(at(listen.DNSCrypt)); err == nil {
+		// here the address is needed: DNSCrypt has no name to look up
+		if s, err := a.DNSCrypt.Stamp(net.JoinHostPort(d.IP, strconv.Itoa(now.Port(listen.DNSCrypt)))); err == nil {
 			d.Encrypted = append(d.Encrypted, endpoint{"DNSCrypt", s, i18n.N("UDP, TCP · dnscrypt-proxy, OpenWrt · only from your networks"), false})
 		}
 	}
@@ -285,11 +281,10 @@ func hostURL(h string) string {
 
 // stamp creates a DNS Stamp (https://dnscrypt.info/stamps-specifications).
 // Properties: DNSSEC + no log (not "no filter": we do filter).
-func stamp(proto byte, addr, host, path string) string {
+func stamp(proto byte, host, path string) string {
 	lp := func(s string) []byte { return append([]byte{byte(len(s))}, s...) }
 	b := []byte{proto, 3, 0, 0, 0, 0, 0, 0, 0}
-	b = append(b, lp(addr)...)
-	b = append(b, 0) // no certificate hash
+	b = append(b, 0, 0) // no address, no certificate hash
 	b = append(b, lp(host)...)
 	if proto == 2 {
 		b = append(b, lp(path)...)

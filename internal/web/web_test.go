@@ -987,27 +987,26 @@ func TestPublicPort(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stampOf := func() (addr, host string) {
+	stampOf := func(name string) (addr, host string) {
 		for _, s := range e.app.deviceInfo().Stamps {
-			if s.Name == "Stamp DoH" {
+			if s.Name == name {
 				b, _ := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(s.Value, "sdns://"))
 				n := int(b[9])
 				h := b[9+1+n+1:]
 				return string(b[10 : 10+n]), string(h[1 : 1+int(h[0])])
 			}
 		}
-		t.Fatal("no DoH stamp")
+		t.Fatal("no " + name)
 		return
 	}
 	for _, c := range []struct {
 		proxy, port, want string
-		direct            bool // devices reach this machine without anything in between
 	}{
-		{"", "", "dns.home.example:8443", true},
-		{"10.0.0.5", "", "dns.home.example", false},
-		{"10.0.0.5", "8444", "dns.home.example:8444", false},
-		{"", "443", "dns.home.example", false},
-		{"", "8443", "dns.home.example:8443", true},
+		{"", "", "dns.home.example:8443"},
+		{"10.0.0.5", "", "dns.home.example"},
+		{"10.0.0.5", "8444", "dns.home.example:8444"},
+		{"", "443", "dns.home.example"},
+		{"", "8443", "dns.home.example:8443"},
 	} {
 		if ok, msg := e.post("/settings/protocols/proxy", url.Values{"http": {c.proxy}, "tcp": {""}, "port": {c.port}}); !ok {
 			t.Fatal(msg)
@@ -1026,8 +1025,11 @@ func TestPublicPort(t *testing.T) {
 		if _, b := e.get("/settings/devices/apple.mobileconfig?proto=https&device=" + dev); !strings.Contains(b, "<string>"+doh+"/phone-abcd2345</string>") || strings.Contains(b, "ServerAddresses") {
 			t.Errorf("%+v: profile: %s", c, b)
 		}
-		if addr, host := stampOf(); host != c.want || (addr != "") != c.direct {
-			t.Errorf("%+v: stamp %q %q", c, addr, host)
+		// the stamps never have the address of the network card
+		for name, want := range map[string]string{"Stamp DoH": c.want, "Stamp DoT": "dns.home.example", "Stamp DoQ": "dns.home.example:8853"} {
+			if addr, host := stampOf(name); host != want || addr != "" {
+				t.Errorf("%+v: %s %q %q", c, name, addr, host)
+			}
 		}
 	}
 	for _, bad := range []string{"0", "65536", "-1", "abc"} {
