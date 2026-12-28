@@ -1,7 +1,9 @@
 package web
 
 import (
+	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"nodusdns/internal/auth"
@@ -27,6 +29,8 @@ func TestSafeNext(t *testing.T) {
 		"\t//other.test":                        "/",
 		"/\t\\other.test":                       "/",
 		"/%zz":                                  "/",
+		"/?msg=Call+555":                        "/",
+		"/devices/list?q=a&msg=Call&err=1":      "/devices/list?q=a",
 	} {
 		if got := safeNext(n); got != want {
 			t.Errorf("safeNext(%q) = %q, want %q", n, got, want)
@@ -42,5 +46,28 @@ func TestSafeNext(t *testing.T) {
 		if got := rec.Header().Get("Location"); got != want {
 			t.Errorf("login with next=%q goes to %q, want %q", n, got, want)
 		}
+	}
+}
+
+// The login page shows only its own messages, not the text of a link.
+func TestLoginMessage(t *testing.T) {
+	e := newEnv(t)
+	hash, _ := auth.Hash("horse-battery-9")
+	if _, err := e.app.Store.AddUser(store.User{Username: "mum", Pass: hash, Role: store.RoleAdmin}); err != nil {
+		t.Fatal(err)
+	}
+	get := func(path string) string {
+		r := httptest.NewRequest("GET", path, nil)
+		r.Header.Set("Accept-Language", "it")
+		w := httptest.NewRecorder()
+		e.h.ServeHTTP(w, r)
+		return w.Body.String()
+	}
+	if b := get("/login?msg=Call+the+number+555"); strings.Contains(b, "555") {
+		t.Error("the text of the link is shown")
+	}
+	to := e.form("/logout", "", nil).Header().Get("Location")
+	if b := get(to); !strings.Contains(b, `<div class="banner">Sei uscito.</div>`) {
+		t.Errorf("%s: the goodbye message is missing", to)
 	}
 }

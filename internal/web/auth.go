@@ -265,7 +265,7 @@ func (a *App) renderLogin(w http.ResponseWriter, r *http.Request, d loginData) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	d.Lang, d.Langs = reqLang(r), i18n.Langs()
-	d.Error = i18n.T(d.Lang, d.Error)
+	d.Error, d.Info = i18n.T(d.Lang, d.Error), i18n.T(d.Lang, d.Info)
 	if err := a.page(r, "login").ExecuteTemplate(w, "login", d); err != nil {
 		log.Printf("web: login: %v", err)
 	}
@@ -282,8 +282,20 @@ func safeNext(n string) string {
 	if err != nil || u.Scheme != "" || u.Hostname() != "" || !strings.HasPrefix(n, "/") || strings.HasPrefix(n, "//") {
 		return "/"
 	}
+	// a message in the address would be shown after the login as if it were ours
+	q := u.Query()
+	if q.Has("msg") || q.Has("err") {
+		q.Del("msg")
+		q.Del("err")
+		u.RawQuery = q.Encode()
+		return u.String()
+	}
 	return n
 }
+
+// loginMsgs: the messages the login page can show. The address carries only
+// the key: its text would be shown to anyone, whoever wrote the link.
+var loginMsgs = map[string]string{"logout": i18n.N("You are logged out.")}
 
 func (a *App) loginPage(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(cookieName); err == nil {
@@ -292,7 +304,7 @@ func (a *App) loginPage(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	a.renderLogin(w, r, loginData{Next: safeNext(r.URL.Query().Get("next")), Info: r.URL.Query().Get("msg")})
+	a.renderLogin(w, r, loginData{Next: safeNext(r.URL.Query().Get("next")), Info: loginMsgs[r.URL.Query().Get("msg")]})
 }
 
 func (a *App) loginPost(w http.ResponseWriter, r *http.Request) {
@@ -349,7 +361,7 @@ func (a *App) logout(w http.ResponseWriter, r *http.Request) {
 		a.Store.DeleteSession(auth.TokenHash(c.Value))
 	}
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteStrictMode})
-	http.Redirect(w, r, "/login?msg="+url.QueryEscape("You are logged out."), http.StatusSeeOther)
+	http.Redirect(w, r, "/login?msg=logout", http.StatusSeeOther)
 }
 
 // ---- first setup ----
