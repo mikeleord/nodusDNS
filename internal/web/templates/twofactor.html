@@ -18,7 +18,8 @@
 <span class="small muted">{{t `Can't scan it? Type this key into the app:`}} <code>{{.Secret}}</code></span></li>
 <li style="margin-top:10px">{{t `Type the 6-digit code shown by the app.`}}
 <form method="post" action="/account/2fa/confirm" class="formrow" data-nofetch>
-<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required autofocus size="8" aria-label="{{t `Code`}}">
+{{with .Key}}<input type="hidden" name="key" value="{{.}}">
+{{end}}<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required autofocus size="8" aria-label="{{t `Code`}}">
 <button>{{t `Turn on`}}</button> <a href="/account">{{t `Cancel`}}</a></form></li>
 </ol>
 <p class="small muted" style="margin:6px 0 0">{{t `The code depends on the time: if it is not accepted, check that phone and server have the correct time.`}}</p>

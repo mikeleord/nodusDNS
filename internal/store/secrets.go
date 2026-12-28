@@ -147,3 +147,24 @@ func (s *Store) SealSecrets() (int, error) {
 	}
 	return n, tx.Commit()
 }
+
+func enrollField(id int64) string { return "users.enroll." + strconv.FormatInt(id, 10) }
+
+// SealEnroll encrypts the two-step verification of a user not yet confirmed: the page
+// carries it, so that a restart in the middle does not lose it. Without encryption it
+// gives nothing: in plain text anyone could write it.
+func (s *Store) SealEnroll(id int64, v string) (string, error) {
+	if s.sec == nil {
+		return "", nil
+	}
+	return s.sec.box.Seal(enrollField(id), v)
+}
+
+// OpenEnroll opens only what SealEnroll wrote for that user.
+func (s *Store) OpenEnroll(id int64, v string) (string, bool) {
+	if s.sec == nil || !secret.Sealed(v) {
+		return "", false
+	}
+	plain, err := s.sec.box.Open(enrollField(id), v)
+	return plain, err == nil
+}

@@ -184,6 +184,7 @@ func (a *App) confirmCode(u store.User, code string) (msg string) {
 type twoFAData struct {
 	QR     template.URL
 	Secret string
+	Key    string // the same, encrypted: it survives a restart
 	Error  string
 	Codes  []string
 }
@@ -196,7 +197,41 @@ func (a *App) twoFAPage(w http.ResponseWriter, r *http.Request, d twoFAData) {
 	a.renderTpl(w, r, "account", "twofactor", "Two-step verification", d)
 }
 
-func (a *App) twoFAQR(w http.ResponseWriter, r *http.Request, u store.User, secret, msg string) {
+// enrollText: what the page carries, encrypted. The password is there because if it
+// changes the activation starts again.
+func enrollText(e enrolling, pass string) string {
+	return fmt.Sprintf("%s %d %s", e.secret, e.till.Unix(), auth.TokenHash(pass))
+}
+
+// enrolling: the activation started by u, from the page or, without encryption, from
+// memory.
+func (a *App) enrolling(u store.User, key string) (enrolling, bool) {
+	var e enrolling
+	if v, ok := a.Store.OpenEnroll(u.ID, key); ok {
+		var till int64
+		var pass string
+		if _, err := fmt.Sscanf(v, "%s %d %s", &e.secret, &till, &pass); err != nil || pass != auth.TokenHash(u.Pass) {
+			return e, false
+		}
+		e.till = time.Unix(till, 0)
+	} else {
+		a.twoFA.mu.Lock()
+		e, ok = a.twoFA.enroll[u.ID]
+		a.twoFA.mu.Unlock()
+		if !ok {
+			return e, false
+		}
+	}
+	return e, time.Now().Before(e.till)
+}
+
+func (a *App) twoFAQR(w http.ResponseWriter, r *http.Request, u store.User, e enrolling, msg string) {
+	secret := e.secret
+	key, err := a.Store.SealEnroll(u.ID, enrollText(e, u.Pass))
+	if err != nil {
+		back(w, r, "/account", "Error: "+err.Error())
+		return
+	}
 	issuer := edition.Product
 	if n := a.Store.Setting("server_name", ""); n != "" {
 		issuer += " " + n
@@ -206,7 +241,7 @@ func (a *App) twoFAQR(w http.ResponseWriter, r *http.Request, u store.User, secr
 		back(w, r, "/account", "Error: "+err.Error())
 		return
 	}
-	a.twoFAPage(w, r, twoFAData{Secret: secret, Error: i18n.T(reqLang(r), msg),
+	a.twoFAPage(w, r, twoFAData{Secret: secret, Key: key, Error: i18n.T(reqLang(r), msg),
 		QR: template.URL("data:image/png;base64," + base64.StdEncoding.EncodeToString(c.PNG()))})
 }
 
@@ -237,23 +272,22 @@ func (a *App) twoFAStart(w http.ResponseWriter, r *http.Request) {
 	if a.twoFA.enroll == nil {
 		a.twoFA.enroll = map[int64]enrolling{}
 	}
-	a.twoFA.enroll[me.ID] = enrolling{secret, time.Now().Add(twoFAEnroll)}
+	e := enrolling{secret, time.Now().Add(twoFAEnroll)}
+	a.twoFA.enroll[me.ID] = e
 	a.twoFA.mu.Unlock()
-	a.twoFAQR(w, r, me, secret, "")
+	a.twoFAQR(w, r, me, e, "")
 }
 
 func (a *App) twoFAConfirm(w http.ResponseWriter, r *http.Request) {
 	me, _ := userFrom(r)
-	a.twoFA.mu.Lock()
-	e, ok := a.twoFA.enroll[me.ID]
-	a.twoFA.mu.Unlock()
-	if !ok || me.TOTP != "" || time.Now().After(e.till) {
+	e, ok := a.enrolling(me, r.FormValue("key"))
+	if !ok || me.TOTP != "" {
 		back(w, r, "/account", "Error: time expired, start the activation again")
 		return
 	}
 	step, ok := totp.Check(e.secret, r.FormValue("code"), time.Now(), 0)
 	if !ok {
-		a.twoFAQR(w, r, me, e.secret, i18n.N("Wrong code: wait for the next one and try again."))
+		a.twoFAQR(w, r, me, e, i18n.N("Wrong code: wait for the next one and try again."))
 		return
 	}
 	codes, hashes, err := totp.NewRecovery()
