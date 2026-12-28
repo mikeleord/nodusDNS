@@ -16,7 +16,7 @@ if [ "${1:-}" != --inside ]; then
   for t in suse suse-fail fresh fresh-files fresh-recursor fresh-config fresh-dnsdist fresh-kill fresh-retry \
     update update-app update-recursor update-config update-port update-dnsdist update-active update-kill update-addr \
     update-once update-servfail update-dead update-copy update-nocopy update-older \
-    uninstall repo repo-modern repo-libs terminal terminal-fail silent; do
+    uninstall uninstall-none uninstall-recursor uninstall-resolv fresh-none repo repo-modern repo-libs terminal terminal-fail silent; do
     if out=$(unshare -Urmn bash "$SELF" --inside "$t" 2>&1); then echo "ok   $t"; else echo "ERR  $t"; sed 's/^/     /' <<<"$out"; bad=$((bad + 1)); fi
   done
   [ $bad = 0 ] && echo "ALL OK" || { echo "$bad ERRORS"; exit 1; }
@@ -129,6 +129,12 @@ while [ "$1" != -- ]; do shift; done; shift; exec "$@"
 X
 for c in chown useradd userdel sleep systemd-detect-virt; do echo 'exit 0' | stub $c; done
 echo 'echo 2.0' | stub dpkg-query
+# recursor.conf of the package: with $S/changed it was changed by hand (dpkg then ends with an error)
+stub dpkg <<'X'
+#!/bin/bash
+[ "$1" = -V ] || exec /usr/bin/dpkg "$@"
+[ ! -e $S/changed ] || { echo "??5?????? c /etc/powerdns/recursor.conf"; exit 1; }
+X
 export PATH=$W/bin:$PATH
 
 # openSUSE with dnsdist and Recursor already compiled: compiling needs the real system
@@ -176,7 +182,7 @@ snap() { (cd / && find etc usr/local -mindepth 1 -path etc/nodusdns/tls -prune -
 fail() { echo "FAILED: $*"; cat "$W/out"; exit 1; }
 same() { diff "$W/before" <(snap) || fail "not as before"; }
 
-touch $S/on-systemd-resolved.service $S/on-dnsdist.service $S/on-pdns-recursor.service
+touch $S/on-systemd-resolved.service $S/on-dnsdist.service $S/on-pdns-recursor.service $S/changed
 case $T in
   fresh)
     run 1 --no-pdns-repo || fail "installation"
@@ -199,6 +205,24 @@ case $T in
     if run 1 --no-pdns-repo --http-port 8080; then fail "it had to fail"; fi
     FAIL=""; run 1 --no-pdns-repo || fail "second attempt"
     grep -q '":80"' /etc/nodusdns/config.yaml || fail "the ports of the failed attempt stayed" ;;
+  uninstall-*|fresh-none) # dnsdist without a configuration of its own: it must stay off
+    rm -f /etc/dnsdist/dnsdist.conf $S/on-dnsdist.service
+    case $T in
+      uninstall-resolv) rm $S/changed /etc/resolv.conf; echo 'nameserver 127.0.0.1' >/etc/resolv.conf ;; # the Recursor in use
+      uninstall-recursor) ;; # its recursor.conf was changed by hand
+      *) rm $S/changed $S/on-pdns-recursor.service ;;
+    esac
+    snap >"$W/before"
+    if [ $T = fresh-none ]; then
+      export FAIL=dnsdist
+      if run 1 --no-pdns-repo; then fail "it had to fail"; fi
+    else
+      run 1 --no-pdns-repo || fail "installation"
+      run 1 --uninstall || fail uninstall
+      rm -rf /etc/nodusdns
+    fi
+    grep -q 'disable --now dnsdist' $S/log || fail "dnsdist still enabled"
+    same ;;
   fresh-*)
     snap >"$W/before"; export FAIL=${T#fresh-}; [ $FAIL != files ] || FAIL=app
     if run 1 --no-pdns-repo; then fail "it had to fail"; fi

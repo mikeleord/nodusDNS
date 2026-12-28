@@ -229,6 +229,13 @@ has_ipv6() {
     && grep -q . /proc/net/if_inet6 2>/dev/null
 }
 
+# not configured before nodusDNS: off until the next installation, which enables it again
+stop_unused() {
+  systemctl disable --now "$1" 2>/dev/null || true
+  systemctl reset-failed "$1" 2>/dev/null || true
+  echo "   stopped $1 (it was not configured before nodusDNS)"
+}
+
 # puts the system back as it was before nodusDNS; configuration and data stay
 restore_system() {
   local u f
@@ -247,10 +254,22 @@ restore_system() {
       rm -f "$f"; echo "   removed $f (there was none before nodusDNS)"
     fi
   done
-  systemctl restart pdns-recursor 2>/dev/null || true
-  systemctl restart dnsdist 2>/dev/null || true
   if [ -e /etc/resolv.conf$ORIG ] || [ -L /etc/resolv.conf$ORIG ]; then
     rm -f /etc/resolv.conf; mv -f /etc/resolv.conf$ORIG /etc/resolv.conf
+  fi
+  # after resolv.conf: if it points here again, the Recursor was in use. Its package
+  # brings a recursor.conf: only one changed by hand counts as a configuration
+  if [ -e "$REC_CONF" ] || compgen -G '/etc/powerdns/recursor.d/*' >/dev/null \
+    || [[ $(dpkg -V pdns-recursor 2>/dev/null) == *recursor.conf* ]] || grep -qsE '^nameserver +(127\.0\.0\.1|::1)$' /etc/resolv.conf; then
+    systemctl restart pdns-recursor 2>/dev/null || true
+  else
+    stop_unused pdns-recursor
+  fi
+  # without a configuration dnsdist does not start, and systemd would try again every 2 seconds
+  if [ -e "$DD_CONF" ] || [ -e "${DD_CONF%.conf}.yml" ]; then
+    systemctl restart dnsdist 2>/dev/null || true
+  else
+    stop_unused dnsdist
   fi
   rm -f /etc/systemd/resolved.conf.d/nodusdns.conf
   rm -f /etc/systemd/system/pdns-recursor.service.d/nodusdns.conf
