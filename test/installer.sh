@@ -116,6 +116,7 @@ exit 0
 X
 stub gpg <<'X'
 #!/bin/bash
+echo pub:
 echo fpr:::::::::9FAAA5577E8FCF62093D036C1B0C6205FD380FBB:
 X
 stub journalctl <<'X'
