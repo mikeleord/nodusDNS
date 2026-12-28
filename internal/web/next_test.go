@@ -71,3 +71,15 @@ func TestLoginMessage(t *testing.T) {
 		t.Errorf("%s: the goodbye message is missing", to)
 	}
 }
+
+// The graphics files open without login, their list does not.
+func TestStaticList(t *testing.T) {
+	e := newEnv(t)
+	for p, want := range map[string]int{"/static/": 404, "/static/app.css": 200, "/static/app.js": 200, "/static/logo-64.png": 200, "/static/favicon.ico": 200, "/static/none": 404} {
+		w := httptest.NewRecorder()
+		e.h.ServeHTTP(w, httptest.NewRequest("GET", p, nil))
+		if w.Code != want || strings.Contains(w.Body.String(), "<pre>") {
+			t.Errorf("%s: %d", p, w.Code)
+		}
+	}
+}

@@ -270,7 +270,14 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /settings/users/delete", a.userDelete)
 	mux.HandleFunc("POST /settings/users/2fa", a.userReset2FA)
 	sub, _ := fs.Sub(staticFS, "static")
-	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(sub)))
+	files := http.StripPrefix("/static/", http.FileServerFS(sub))
+	mux.HandleFunc("GET /static/", func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/") { // the files, not their list
+			http.NotFound(w, r)
+			return
+		}
+		files.ServeHTTP(w, r)
+	})
 	mux.HandleFunc("GET /{$}", a.statsPage)
 	mux.HandleFunc("GET /api/stats", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
