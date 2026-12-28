@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"nodusdns/internal/i18n"
 	"nodusdns/internal/notify"
 	"nodusdns/internal/store"
 )
@@ -139,7 +140,12 @@ func (m *Manager) RunOnce(ctx context.Context) {
 	}
 	wg.Wait()
 
-	msgs := map[string][]string{} // per alert type
+	msgs := map[string][]func(lang string) string{} // per alert type
+	add := func(kind, icon, name, detail string) {
+		msgs[kind] = append(msgs[kind], func(lang string) string {
+			return icon + i18n.T(lang, name) + ": " + i18n.T(lang, detail)
+		})
+	}
 	m.mu.Lock()
 	for _, r := range results {
 		c := m.checks[r.p.ID]
@@ -152,7 +158,7 @@ func (m *Manager) RunOnce(ctx context.Context) {
 			if !c.OK {
 				c.Since = now
 				if _, was := m.alerted[r.p.ID]; was {
-					msgs[notify.Fixed] = append(msgs[notify.Fixed], "✅ "+r.p.Name+": back to normal")
+					add(notify.Fixed, "✅ ", r.p.Name, i18n.N("back to normal"))
 					delete(m.alerted, r.p.ID)
 				}
 			}
@@ -174,7 +180,7 @@ func (m *Manager) RunOnce(ctx context.Context) {
 			kind, icon, every = notify.Warn, "🟡 ", remindWarn
 		}
 		if m.fails[r.p.ID] >= failsToAlert && (!was || last.warn && !r.warn || now.Sub(last.at) >= every) {
-			msgs[kind] = append(msgs[kind], icon+r.p.Name+": "+r.detail)
+			add(kind, icon, r.p.Name, r.detail)
 			m.alerted[r.p.ID] = alert{now, r.warn}
 		}
 	}
@@ -186,9 +192,15 @@ func (m *Manager) RunOnce(ctx context.Context) {
 	}
 	for _, kind := range []string{notify.Down, notify.Warn, notify.Fixed} {
 		if len(msgs[kind]) > 0 {
-			text := strings.Join(msgs[kind], "\n")
-			log.Printf("health: %s", strings.ReplaceAll(text, "\n", " · "))
-			m.Notify.Log(ctx, kind, text)
+			text := func(lang, sep string) string {
+				var out []string
+				for _, line := range msgs[kind] {
+					out = append(out, line(lang))
+				}
+				return strings.Join(out, sep)
+			}
+			log.Printf("health: %s", text(i18n.Base, " · "))
+			m.Notify.Log(ctx, kind, text(m.Notify.Lang(), "\n"))
 		}
 	}
 }

@@ -197,9 +197,11 @@ func main() {
 
 	go nt.Run(ctx)
 	wm := watch.New(db, nt.SendKind)
+	wm.Lang = nt.Lang
 	go wm.Run(ctx)
 
 	dm := devices.New(db, cfg.DataDir, fm.Services, nt.SendKind)
+	dm.Lang = nt.Lang
 	dm.RunDir = os.Getenv("RUNTIME_DIRECTORY") // from systemd: /run/nodusdns
 	dm.Clients.Known = wm.Known                // followed devices are not unknown
 	if err := dm.Apply(); err != nil {

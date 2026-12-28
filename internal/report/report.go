@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"nodusdns/internal/health"
+	"nodusdns/internal/i18n"
 	"nodusdns/internal/notify"
 	"nodusdns/internal/store"
 )
@@ -50,9 +51,9 @@ func (m *Manager) tick(ctx context.Context) {
 	// two minutes of wait: the half hour just ended must already be saved
 	if s := now.Add(-2 * time.Minute).Truncate(slotLen).Unix(); s != m.slot {
 		m.slot = s
-		if text := m.anomalies(now); text != "" {
-			log.Printf("anomalies: %s", strings.ReplaceAll(text, "\n", " · "))
-			m.Notify.Log(ctx, notify.Anomaly, text)
+		if out := m.anomalies(now); len(out) > 0 {
+			log.Printf("anomalies: %s", join(out, i18n.Base, " · "))
+			m.Notify.Log(ctx, notify.Anomaly, join(out, m.Notify.Lang(), "\n"))
 		}
 	}
 	rc := m.Notify.Conf().ReportConf()
@@ -73,6 +74,14 @@ func (m *Manager) tick(ctx context.Context) {
 		return // first time: start from the next due time
 	}
 	m.Notify.Log(ctx, notify.Report, m.Text(rc.Every))
+}
+
+func join(out []i18n.Msg, lang, sep string) string {
+	var s []string
+	for _, x := range out {
+		s = append(s, x.In(lang))
+	}
+	return strings.Join(s, sep)
 }
 
 // lastDue: the last due time of the report already passed.
@@ -105,22 +114,24 @@ func lastDue(rc notify.ReportConf, now time.Time) (time.Time, bool) {
 
 type total struct{ all, blocked, days int64 }
 
-// Text: the report of the last complete days, compared with the ones before.
+// Text: the report of the last complete days, compared with the ones before,
+// in the language of the alerts.
 func (m *Manager) Text(every string) string {
+	lang := m.Notify.Lang()
 	now := m.Now()
 	day := func(back int) time.Time {
 		return time.Date(now.Year(), now.Month(), now.Day()-back, 0, 0, 0, 0, now.Location())
 	}
 	from, prev, to := day(7), day(14), day(0)
-	name, than := "Weekly report", "compared with the week before"
+	name, versus := i18n.N("Weekly report"), i18n.N(", %s compared with the week before")
 	switch every {
 	case notify.Daily:
 		from, prev = day(1), day(2)
-		name, than = "Daily report", "compared with the day before"
+		name, versus = i18n.N("Daily report"), i18n.N(", %s compared with the day before")
 	case notify.Monthly:
 		to = time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 		from, prev = to.AddDate(0, -1, 0), to.AddDate(0, -2, 0)
-		name, than = "Monthly report", "compared with the month before"
+		name, versus = i18n.N("Monthly report"), i18n.N(", %s compared with the month before")
 	}
 	rows, err := m.St.Daily(70)
 	if err != nil {
@@ -142,21 +153,29 @@ func (m *Manager) Text(every string) string {
 		t.all, t.blocked, t.days = t.all+r.Queries, t.blocked+r.Blocked, t.days+1
 	}
 	var b strings.Builder
-	line := func(f string, a ...any) { fmt.Fprintf(&b, f+"\n", a...) }
+	raw := func(s string) { b.WriteString(s + "\n") }
+	line := func(key string, a ...any) { raw(i18n.M(key, a...).In(lang)) }
+	// ", +12% compared with the month before"; empty if there is no whole period before
+	change := func(n, before int64) any {
+		if old.days < cur.days || before == 0 {
+			return ""
+		}
+		return i18n.M(versus, fmt.Sprintf("%+d%%", (n-before)*100/before))
+	}
 	last := to.AddDate(0, 0, -1)
 	if from.Equal(last) {
-		line("📊 %s: %s", name, from.Format("02/01/2006"))
+		raw("📊 " + i18n.T(lang, name) + ": " + from.Format("02/01/2006"))
 	} else {
-		line("📊 %s: from %s to %s", name, from.Format("02/01"), last.Format("02/01/2006"))
+		raw("📊 " + i18n.T(lang, name) + ": " + i18n.M("from %s to %s", from.Format("02/01"), last.Format("02/01/2006")).In(lang))
 	}
 	if cur.days == 0 {
 		line("No requests recorded in this period.")
 	} else {
-		line("Requests: %s%s", thousands(cur.all), versus(cur.all, old.all, old.days >= cur.days, than))
-		line("Blocked: %s (%s)%s", thousands(cur.blocked), percent(cur.blocked, cur.all), versus(cur.blocked, old.blocked, old.days >= cur.days, than))
+		line("Requests: %s%s", i18n.Num(cur.all), change(cur.all, old.all))
+		line("Blocked: %s (%s)%s", i18n.Num(cur.blocked), i18n.Percent(lang, cur.blocked, cur.all), change(cur.blocked, old.blocked))
 		if every != notify.Daily {
 			d, _ := time.Parse("2006-01-02", top.Day)
-			line("Busiest day: %s (%s)", d.Format("02/01"), thousands(top.Queries))
+			line("Busiest day: %s (%s)", d.Format("02/01"), i18n.Num(top.Queries))
 		}
 	}
 	if m.Clients != nil {
@@ -186,7 +205,7 @@ func (m *Manager) Text(every string) string {
 		for _, c := range checks {
 			if !c.OK {
 				ok = false
-				line("🟡 To fix: %s, %s", c.Name, c.Detail)
+				line("🟡 To fix: %s, %s", i18n.M(c.Name), i18n.M(c.Detail))
 			}
 		}
 		if ok && len(checks) > 0 {
@@ -194,34 +213,11 @@ func (m *Manager) Text(every string) string {
 		}
 		for _, c := range checks {
 			if c.OK && (c.ID == "lists" || c.ID == "cert") {
-				line("%s: %s", c.Name, c.Detail)
+				raw(i18n.T(lang, c.Name) + ": " + i18n.T(lang, c.Detail))
 			}
 		}
 	}
 	return strings.TrimSpace(b.String())
-}
-
-func thousands(n int64) string {
-	s := strconv.FormatInt(n, 10)
-	for i := len(s) - 3; i > 0; i -= 3 {
-		s = s[:i] + "," + s[i:]
-	}
-	return s
-}
-
-func percent(n, of int64) string {
-	if of == 0 {
-		return "0%"
-	}
-	return fmt.Sprintf("%.1f%%", float64(n)*100/float64(of))
-}
-
-// versus: ", +12% compared to the month before"; empty if there is no whole period before.
-func versus(n, old int64, whole bool, than string) string {
-	if !whole || old == 0 {
-		return ""
-	}
-	return fmt.Sprintf(", %+d%% %s", (n-old)*100/old, than)
 }
 
 // ---- anomalies ----
@@ -239,15 +235,15 @@ const (
 // anomalies compares the last hour and the last three with the average of the same
 // hours of the last 7 days. Each type at most once a day; the
 // silent network only once, until it comes back.
-func (m *Manager) anomalies(now time.Time) string {
+func (m *Manager) anomalies(now time.Time) []i18n.Msg {
 	end := now.Add(-2 * time.Minute).Truncate(slotLen)
 	hs, err := m.St.HalfHours(end.Add(-7*24*time.Hour - muteHours*time.Hour))
 	if err != nil {
 		log.Printf("anomalies: %v", err)
-		return ""
+		return nil
 	}
 	if len(hs) == 0 || end.Sub(time.Unix(hs[0].Start, 0)) < minHistory {
-		return ""
+		return nil
 	}
 	by := map[int64]store.HalfHour{}
 	for _, h := range hs {
@@ -282,8 +278,8 @@ func (m *Manager) anomalies(now time.Time) string {
 		}
 		return all / n, blocked / n
 	}
-	var out []string
-	once := func(id, text string) {
+	var out []i18n.Msg
+	once := func(id string, text i18n.Msg) {
 		last, _ := strconv.ParseInt(m.St.Setting("anomaly_"+id, "0"), 10, 64)
 		if now.Unix()-last >= 24*3600 {
 			m.St.SetSetting("anomaly_"+id, strconv.FormatInt(now.Unix(), 10))
@@ -293,15 +289,15 @@ func (m *Manager) anomalies(now time.Time) string {
 	all, blocked := sum(end, time.Hour)
 	uAll, uBlocked := usual(time.Hour, true)
 	if uAll > 0 && all >= peakAll && all > peakTimes*uAll {
-		once("queries", fmt.Sprintf("⚠️ Request peak: %s in the last hour, at this time there are usually %s. It may be a faulty or infected device.", thousands(all), thousands(uAll)))
+		once("queries", i18n.M("⚠️ Request peak: %s in the last hour, at this time there are usually %s. It may be a faulty or infected device.", i18n.Num(all), i18n.Num(uAll)))
 	}
 	if uAll > 0 && blocked >= peakBlock && blocked > peakTimes*uBlocked {
-		once("blocks", fmt.Sprintf("⚠️ Block peak: %s in the last hour, at this time there are usually %s. It may be an app that keeps trying a blocked domain: look at the rankings in the dashboard.", thousands(blocked), thousands(uBlocked)))
+		once("blocks", i18n.M("⚠️ Block peak: %s in the last hour, at this time there are usually %s. It may be an app that keeps trying a blocked domain: look at the rankings in the dashboard.", i18n.Num(blocked), i18n.Num(uBlocked)))
 	}
 	// silent network: only if nodusDNS was on during all those hours
 	const mute = muteHours * time.Hour
 	if end.Sub(m.started) < mute {
-		return strings.Join(out, "\n")
+		return out
 	}
 	got, _ := sum(end, mute)
 	want, _ := usual(mute, false)
@@ -310,9 +306,9 @@ func (m *Manager) anomalies(now time.Time) string {
 	switch {
 	case isMute && !was:
 		m.St.SetSetting("anomaly_muted", "1")
-		out = append(out, fmt.Sprintf("⚠️ Almost no requests in the last %d hours: %s, usually there are %s. If someone is at home, the router or the devices may be using another DNS.", muteHours, thousands(got), thousands(want)))
+		out = append(out, i18n.M("⚠️ Almost no requests in the last %d hours: %s, usually there are %s. If someone is at home, the router or the devices may be using another DNS.", muteHours, i18n.Num(got), i18n.Num(want)))
 	case was && got > muteUsual/10 && !isMute:
 		m.St.SetSetting("anomaly_muted", "0")
 	}
-	return strings.Join(out, "\n")
+	return out
 }

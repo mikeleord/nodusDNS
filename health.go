@@ -148,7 +148,7 @@ func setupHealth(hm *health.Manager, cfg config.Config, ln listen.Conf, fm *filt
 			return false, true, st.LastError
 		}
 		if interval := fm.Interval(); interval > 0 && !st.LastUpdate.IsZero() && time.Since(st.LastUpdate) > 3*interval {
-			return false, true, "not updated for " + health.Ago(time.Since(st.LastUpdate))
+			return false, true, "last updated " + health.Ago(time.Since(st.LastUpdate))
 		}
 		return true, false, fmt.Sprintf("%d domains, updated %s", st.BlockKeys, health.Ago(time.Since(st.LastUpdate)))
 	})

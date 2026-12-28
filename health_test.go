@@ -2,8 +2,11 @@ package main
 
 import (
 	"context"
+	"nodusdns/internal/i18n"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -112,6 +115,45 @@ func TestUpdatesHealth(t *testing.T) {
 		ok, warn, detail := hm.Probes[0].Run(context.Background())
 		if ok != c.ok || warn != !c.ok || detail != c.detail {
 			t.Errorf("%q: ok=%v warn=%v detail=%q", c.text, ok, warn, detail)
+		}
+	}
+}
+
+// Names and problems of the checks also go into the alerts, in the chosen
+// language: each one must have its translation.
+func TestHealthTranslated(t *testing.T) {
+	src, err := os.ReadFile("health.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	same := map[string]bool{"Recursor": true, "CrowdSec": true, "Blocklist": true} // names
+	var texts []string
+	for _, m := range regexp.MustCompile(`hm\.Add\("[^"]+", "([^"]+)"`).FindAllStringSubmatch(string(src), -1) {
+		if !same[m[1]] {
+			texts = append(texts, m[1])
+		}
+	}
+	if len(texts) < 10 {
+		t.Fatalf("only %d names found", len(texts))
+	}
+	texts = append(texts, "no answer (timeout)", "answers SERVFAIL for example.com", "answers SERVFAIL for example.com (bogus)", "no address for example.com",
+		"no answer (timeout) · Recursor restart requested", "no answer: DoH, Quad9", "no address: home.example",
+		"dnsdist is not sending statistics to the app (check the logger in dnsdist.conf)",
+		"last updated 4 days ago", "120000 domains, updated 3 hours ago", "update in progress", "none (encrypted DNS off)", "expired on 01/12/2026",
+		"expires in 9 days, last request failed: 403", "expires in 9 days and must be renewed by hand: Settings › Certificates › Renew now",
+		"expires in 9 days", "new certificate not yet installed in dnsdist (nodusdns-tls.path missing)", "valid for 60 more days",
+		"dnsdist does not answer on 127.0.0.1:8053 (timeout)", "DoQ (853/udp), DoH3 (443/udp) not listening: dnsdist without QUIC or needs a restart",
+		"90 MB free", "no backup on the server", "the last one is from 3 days ago",
+		"not recording: only 400 MB free on the disk, it starts again above 700 MB", "not recording: the log has reached its maximum space (500 MB)",
+		"new version of dnsdist 2.1.0 (installed: 2.0.0): run install.sh again on the server",
+		"new version of dnsdist 2.1.0 (installed: 2.0.0), pdns-recursor 5.4.1 (installed: 5.4.0): run install.sh again on the server")
+	english := regexp.MustCompile(`\b(the|for|ago|free|installed|expires|answers?|updated|days|hours|run|not)\b`)
+	for _, lang := range []string{"it", "ro"} {
+		for _, s := range texts {
+			got := i18n.T(lang, s)
+			if got == s || english.MatchString(got) || strings.Contains(got, "%!") {
+				t.Errorf("%s: %q gives %q", lang, s, got)
+			}
 		}
 	}
 }

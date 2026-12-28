@@ -20,6 +20,7 @@
 <option value="monthly" {{if eq .Report.Every "monthly"}}selected{{end}}>{{t `on the first of the month`}}</option>
 <option value="never" {{if eq .Report.Every "never"}}selected{{end}}>{{t `never`}}</option></select></label>
 <label><span>{{t `Time`}}</span><select name="report_hour">{{$h := .Report.Hour}}{{range .Hours}}<option value="{{.}}" {{if eq . $h}}selected{{end}}>{{printf "%02d:00" .}}</option>{{end}}</select></label>
+<label><span>{{t `Language of the alerts`}}</span><select name="lang">{{$l := .Lang}}{{range $.Langs}}<option value="{{.Code}}" {{if eq .Code $l}}selected{{end}} lang="{{.Code}}">{{.Name}}</option>{{end}}</select></label>
 </div>
 <p class="small muted" style="margin:6px 0 0">{{t `Other channels = ntfy, Telegram and webhook. Anomalies are detected after 3 days of data.`}}</p>
 </section>

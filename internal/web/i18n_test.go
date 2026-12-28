@@ -51,13 +51,15 @@ var extraKeys = []string{
 }
 
 var (
-	tplKey  = regexp.MustCompile("[{(]-?\\s*t\\s+(`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\")")
-	goLit   = regexp.MustCompile("\"(?:[^\"\\\\]|\\\\.)*\"|`[^`]*`")
-	goCall  = regexp.MustCompile(`\b(back|deny|applyTo|applyOrUndo|i18n\.N|fail)\(|Error: `)
-	goMsg   = regexp.MustCompile(`\bmsg :?= `)
-	goMap   = regexp.MustCompile(`(?s)\b(titles|roleNames) = map\[string\]string\{(.*?)\n\n`)
-	mapVal  = regexp.MustCompile(`:\s*("[^"]*")`)
-	letters = regexp.MustCompile(`[A-Za-zÀ-ÿ]`)
+	tplKey = regexp.MustCompile("[{(]-?\\s*t\\s+(`[^`]*`|\"(?:[^\"\\\\]|\\\\.)*\")")
+	goLit  = regexp.MustCompile("\"(?:[^\"\\\\]|\\\\.)*\"|`[^`]*`")
+	goCall = regexp.MustCompile(`\b(back|deny|applyTo|applyOrUndo|i18n\.N|fail)\(|Error: `)
+	goMsg  = regexp.MustCompile(`\bmsg :?= `)
+	goMap  = regexp.MustCompile(`(?s)\b(titles|roleNames) = map\[string\]string\{(.*?)\n\n`)
+	mapVal = regexp.MustCompile(`:\s*("[^"]*")`)
+	// i18n.M("…"), i18n.N("…") and the line("…") of the report
+	alertKey = regexp.MustCompile("(?:i18n\\.[MN]|\\bline)\\((\"(?:[^\"\\\\]|\\\\.)*\")")
+	letters  = regexp.MustCompile(`[A-Za-zÀ-ÿ]`)
 )
 
 func addKey(keys map[string]bool, k string) {
@@ -135,6 +137,23 @@ func uiKeys(t *testing.T) []string {
 			for _, v := range mapVal.FindAllStringSubmatch(m[2], -1) {
 				addKey(keys, unquote(v[1]))
 			}
+		}
+	}
+	// alerts and report: written by other packages in the chosen language
+	for _, f := range []string{"../notify/kinds.go", "../report/report.go", "../watch/watch.go", "../devices/devices.go", "../health/health.go"} {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := 0
+		for _, m := range alertKey.FindAllStringSubmatch(string(b), -1) {
+			if k := unquote(m[1]); k != "" {
+				addKey(keys, k)
+			}
+			found++
+		}
+		if found == 0 {
+			t.Errorf("%s: no alert text found", f)
 		}
 	}
 	addKey(keys, "never")

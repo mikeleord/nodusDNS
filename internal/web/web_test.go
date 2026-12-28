@@ -246,6 +246,22 @@ func TestCertsAndAlertsForms(t *testing.T) {
 	if ok, msg := e.post("/settings/alerts", url.Values{"webhook_on": {"1"}, "webhook_url": {"https://example.com/hook"}, "webhook_token": {"tok-secret"}}); !ok {
 		t.Errorf("webhook: %s", msg)
 	}
+	// language of the alerts: English at first; a form without the field keeps the chosen one
+	if e.app.Notify.Lang() != "en" {
+		t.Error("default language")
+	}
+	hook := url.Values{"webhook_on": {"1"}, "webhook_url": {"https://example.com/hook"}, "lang": {"ro"}}
+	if ok, msg := e.post("/settings/alerts", hook); !ok || e.app.Notify.Lang() != "ro" {
+		t.Errorf("language: %s", msg)
+	}
+	hook.Del("lang")
+	if e.post("/settings/alerts", hook); e.app.Notify.Lang() != "ro" {
+		t.Error("language lost")
+	}
+	hook.Set("lang", "xx")
+	if ok, _ := e.post("/settings/alerts", hook); ok {
+		t.Error("unknown language accepted")
+	}
 	if _, body := e.get("/settings/alerts"); strings.Contains(body, "tok-secret") {
 		t.Error("the webhook token appears in the page")
 	}

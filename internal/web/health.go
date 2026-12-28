@@ -22,6 +22,7 @@ type alertsData struct {
 	Kinds    []alertRow
 	Report   notify.ReportConf
 	Hours    []int
+	Lang     string // of the alerts
 }
 
 type alertRow struct {
@@ -57,7 +58,7 @@ func (a *App) alertsPage(w http.ResponseWriter, r *http.Request) {
 		k.Route = c.Route(k.ID)
 		d.Kinds = append(d.Kinds, k)
 	}
-	d.Report = c.ReportConf()
+	d.Report, d.Lang = c.ReportConf(), a.Notify.Lang()
 	for h := range 24 {
 		d.Hours = append(d.Hours, h)
 	}
@@ -84,6 +85,9 @@ func (a *App) alertsSave(w http.ResponseWriter, r *http.Request) {
 		rc.Hour, _ = strconv.Atoi(f("report_hour"))
 	}
 	c.Report = &rc
+	if c.Lang = f("lang"); c.Lang == "" { // a page opened before the update
+		c.Lang = a.Notify.Conf().Lang
+	}
 	if p := f("email_port"); p != "" {
 		n, err := strconv.Atoi(p)
 		if err != nil {
@@ -125,7 +129,7 @@ func (a *App) alertsSave(w http.ResponseWriter, r *http.Request) {
 		back(w, r, alertsPath, "Saved and report sent.")
 		return
 	}
-	if err := a.Notify.Send(ctx, "nodusDNS", "🔔 Test alert: if you can read this, alerts work."); err != nil {
+	if err := a.Notify.Send(ctx, "nodusDNS", i18n.T(a.Notify.Lang(), i18n.N("🔔 Test alert: if you can read this, alerts work."))); err != nil {
 		back(w, r, alertsPath, "Error: "+err.Error())
 		return
 	}

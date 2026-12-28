@@ -28,6 +28,7 @@ import (
 
 	"nodusdns/internal/cdb"
 	"nodusdns/internal/filter"
+	"nodusdns/internal/i18n"
 	"nodusdns/internal/notify"
 	"nodusdns/internal/stats"
 	"nodusdns/internal/store"
@@ -47,6 +48,7 @@ type Manager struct {
 	Now      func() time.Time
 	Clients  *Clients
 	Send     func(ctx context.Context, kind, text string) error
+	Lang     func() string // language of the alerts; nil = English
 
 	mu      sync.Mutex
 	written map[string][]byte // last content written for each file
@@ -402,10 +404,11 @@ func (m *Manager) Check(ctx context.Context) string {
 		return "" // already alerted today: retry if it is still like this tomorrow
 	}
 	m.alerted, m.alertAt = true, m.Now()
-	text := fmt.Sprintf("⚠️ %d unrecognised clients in the last 24 hours (threshold %d). If you do not expect them, check Settings › Security.", unknown, max)
+	say := i18n.M("⚠️ %d unrecognised clients in the last 24 hours (threshold %d). If you do not expect them, check Settings › Security.", unknown, max)
+	text := say.In(i18n.Base)
 	log.Printf("client: %s", text)
 	if m.Send != nil {
-		if err := m.Send(ctx, notify.Clients, text); err != nil {
+		if err := m.Send(ctx, notify.Clients, say.In(m.lang())); err != nil {
 			log.Printf("clients: alert not sent: %v", err)
 		}
 	}
@@ -727,6 +730,13 @@ func (m *Manager) SetIDAddrsMax(n int) error {
 	return m.St.SetSetting("id_addrs_max", strconv.Itoa(n))
 }
 
+func (m *Manager) lang() string {
+	if m.Lang == nil {
+		return i18n.Base
+	}
+	return m.Lang()
+}
+
 // CheckIDs alerts when the same device comes from at least IDAddrsMax
 // different addresses in 24 hours: usually it means its personal
 // address (ID) has ended up with others. At most one alert a day per
@@ -755,15 +765,15 @@ func (m *Manager) CheckIDs(ctx context.Context) []string {
 		if d, ok := m.St.Device(dev); ok {
 			name = d.Name
 		}
-		text := fmt.Sprintf("⚠️ The device «%s» came from %d different addresses in the last 24 hours (threshold %d). For a phone on the move this can be normal; otherwise its personal address (ID) may have ended up with others: create a new one in Devices.", name, n, max)
+		say := i18n.M("⚠️ The device «%s» came from %d different addresses in the last 24 hours (threshold %d). For a phone on the move this can be normal; otherwise its personal address (ID) may have ended up with others: create a new one in Devices.", name, n, max)
 		// privacy: no device in the log, the name goes only into the alert
 		log.Printf("devices: one ID from %d different addresses in 24 hours", n)
 		if m.Send != nil {
-			if err := m.Send(ctx, notify.SharedID, text); err != nil {
+			if err := m.Send(ctx, notify.SharedID, say.In(m.lang())); err != nil {
 				log.Printf("devices: alert not sent: %v", err)
 			}
 		}
-		texts = append(texts, text)
+		texts = append(texts, say.In(i18n.Base))
 	}
 	m.mu.Lock()
 	for dev, t := range m.idAlert {

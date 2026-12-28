@@ -9,13 +9,13 @@ package watch
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"net/netip"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	"nodusdns/internal/i18n"
 	"nodusdns/internal/notify"
 	"nodusdns/internal/store"
 )
@@ -24,6 +24,7 @@ import (
 type Manager struct {
 	St   *store.Store
 	Send func(ctx context.Context, kind, text string) error // channels of Settings › Alerts
+	Lang func() string                                      // language of the alerts; nil = English
 	Now  func() time.Time
 
 	ips  atomic.Pointer[map[netip.Addr]int64] // address -> id (only enabled ones)
@@ -116,11 +117,11 @@ func (m *Manager) Flush() {
 }
 
 // KindName: the device type as it appears in alerts.
-func KindName(kind string) string {
+func KindName(kind string) i18n.Msg {
 	if kind == store.KindTeen {
-		return store.KindTeen
+		return i18n.M("teen")
 	}
-	return store.KindChild
+	return i18n.M("child")
 }
 
 // Threshold: threshold of the device (its own or the default one).
@@ -154,15 +155,15 @@ func (m *Manager) Check(ctx context.Context) []string {
 			base = d.Created // never seen: count from when it was added
 		}
 		silent := now.Sub(base) >= th
-		var text string
+		var say i18n.Msg
 		kind := notify.Silent
 		switch {
 		case silent && !d.Alerted:
-			text = fmt.Sprintf("⚠️ %s (%s) has made no DNS requests for more than %d hours. It may be off or away from home, or its DNS was changed to get around the filters.",
+			say = i18n.M("⚠️ %s (%s) has made no DNS requests for more than %d hours. It may be off or away from home, or its DNS was changed to get around the filters.",
 				d.Name, KindName(d.Kind), int(th.Hours()))
 		case !silent && d.Alerted:
 			kind = notify.Back
-			text = fmt.Sprintf("✅ %s (%s) is making DNS requests again.", d.Name, KindName(d.Kind))
+			say = i18n.M("✅ %s (%s) is making DNS requests again.", d.Name, KindName(d.Kind))
 		default:
 			continue
 		}
@@ -171,9 +172,13 @@ func (m *Manager) Check(ctx context.Context) []string {
 			log.Printf("watched devices: %v", err)
 			continue
 		}
+		text := say.In(i18n.Base)
 		log.Printf("watched devices: %s", text)
 		sent = append(sent, text)
 		if m.Send != nil {
+			if m.Lang != nil {
+				text = say.In(m.Lang())
+			}
 			if err := m.Send(ctx, kind, text); err != nil {
 				log.Printf("watched devices: alert not sent: %v", err)
 			}

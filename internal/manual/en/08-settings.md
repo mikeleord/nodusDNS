@@ -297,6 +297,8 @@ In "What to send" you choose, for each type of alert, whether to get it by email
 
 The report says how many queries and blocks there were, the comparison with the previous period, the silent watched devices and what needs fixing. Anomalies start after 3 days of data. If a channel does not respond, nodusDNS keeps trying for 24 hours.
 
+"Language of the alerts" chooses the language of what is sent: English at first, Italian or Romanian. It is the same for all channels and does not depend on the language of the panel. Alerts sent by plugins stay in the language of the plugin.
+
 ### Channels
 
 - **ntfy**: the simplest. Install the app, choose a long and hard to guess topic name, and subscribe.

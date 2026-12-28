@@ -18,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"nodusdns/internal/i18n"
 	"nodusdns/internal/secret"
 )
 
@@ -40,6 +41,8 @@ type Conf struct {
 	// choices of Settings › Alerts; empty = defaults
 	Routes map[string]Route `json:"alerts,omitempty"`
 	Report *ReportConf      `json:"report,omitempty"`
+	// language of the alerts; empty = English
+	Lang string `json:"lang,omitempty"`
 }
 
 func (c Conf) Any() bool { return c.Ntfy.On || c.Telegram.On || c.Webhook.On || c.Email.On }
@@ -69,6 +72,20 @@ func (c *Conf) secretFields() map[string]*string {
 		"notify.webhook.token":  &c.Webhook.Token,
 		"notify.email.password": &c.Email.Password,
 	}
+}
+
+// Lang: the language the alerts are written in.
+func (n *Notifier) Lang() string {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.read().lang()
+}
+
+func (c Conf) lang() string {
+	if c.Lang == "" || !i18n.Has(c.Lang) { // for example a language pack removed
+		return i18n.Base
+	}
+	return c.Lang
 }
 
 func (n *Notifier) read() Conf {
@@ -190,6 +207,9 @@ func (n *Notifier) Save(c Conf) error {
 }
 
 func (c Conf) check() error {
+	if c.Lang != "" && !i18n.Has(c.Lang) {
+		return errors.New("unknown language")
+	}
 	if c.Ntfy.On {
 		if err := httpURL(c.Ntfy.URL); err != nil {
 			return fmt.Errorf("ntfy: %w", err)

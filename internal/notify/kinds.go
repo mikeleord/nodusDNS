@@ -9,6 +9,8 @@ import (
 	"errors"
 	"log"
 	"time"
+
+	"nodusdns/internal/i18n"
 )
 
 const (
@@ -37,15 +39,15 @@ type Kind struct {
 }
 
 var Kinds = []Kind{
-	{Down, "nodusDNS: failure", Route{true, true}},
-	{Warn, "nodusDNS: to check", Route{true, true}},
-	{Fixed, "nodusDNS: resolved", Route{false, true}},
-	{Silent, "nodusDNS: device silent", Route{true, true}},
-	{Back, "nodusDNS: device back", Route{false, true}},
-	{Clients, "nodusDNS: unknown clients", Route{true, true}},
-	{Anomaly, "nodusDNS: anomaly", Route{true, true}},
-	{SharedID, "nodusDNS: ID used by many addresses", Route{true, true}},
-	{Report, "nodusDNS: report", Route{true, false}},
+	{Down, i18n.N("nodusDNS: failure"), Route{true, true}},
+	{Warn, i18n.N("nodusDNS: to check"), Route{true, true}},
+	{Fixed, i18n.N("nodusDNS: resolved"), Route{false, true}},
+	{Silent, i18n.N("nodusDNS: device silent"), Route{true, true}},
+	{Back, i18n.N("nodusDNS: device back"), Route{false, true}},
+	{Clients, i18n.N("nodusDNS: unknown clients"), Route{true, true}},
+	{Anomaly, i18n.N("nodusDNS: anomaly"), Route{true, true}},
+	{SharedID, i18n.N("nodusDNS: ID used by many addresses"), Route{true, true}},
+	{Report, i18n.N("nodusDNS: report"), Route{true, false}},
 }
 
 // Report frequencies.
@@ -102,20 +104,21 @@ const (
 	lateEvery = 10 * time.Minute
 )
 
-func kindTitle(kind string) string {
+func kindTitle(lang, kind string) string {
 	for _, k := range Kinds {
 		if k.ID == kind {
-			return k.Title
+			return i18n.T(lang, k.Title)
 		}
 	}
 	return "nodusDNS"
 }
 
 // SendKind sends an alert on the channels chosen for its type. If a channel
-// does not answer, the alert stays queued for that channel.
+// does not answer, the alert stays queued for that channel. The text is already in
+// the language of the alerts (Lang).
 func (n *Notifier) SendKind(ctx context.Context, kind, text string) error {
-	title := kindTitle(kind)
 	c := n.Conf()
+	title := kindTitle(c.lang(), kind)
 	c = c.only(c.Route(kind))
 	if !c.Any() {
 		return nil
@@ -141,7 +144,7 @@ func (n *Notifier) Try(ctx context.Context, kind, text string) error {
 	if !c.Any() {
 		return errors.New("no enabled channel receives this alert: check the What to send table")
 	}
-	_, err := n.deliver(ctx, c, kindTitle(kind), text)
+	_, err := n.deliver(ctx, c, kindTitle(c.lang(), kind), text)
 	return err
 }
 
@@ -169,7 +172,7 @@ func (n *Notifier) retry(ctx context.Context) {
 			if !c.Any() {
 				continue // channel turned off in the meantime
 			}
-			failed, _ := n.deliver(ctx, c, l.title, l.text+"\n(alert from "+l.at.Format("15:04 on 02/01")+", arrived late)")
+			failed, _ := n.deliver(ctx, c, l.title, l.text+"\n"+i18n.M("(alert from %s on %s, arrived late)", l.at.Format("15:04"), l.at.Format("02/01")).In(conf.lang()))
 			if len(failed) == 0 {
 				continue
 			}

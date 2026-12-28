@@ -297,6 +297,8 @@ Credențialele salvate de o versiune anterioară sunt criptate singure la prima 
 
 Raportul spune câte cereri și câte blocări au fost, comparația cu perioada precedentă, dispozitivele urmărite fără cereri și ce trebuie rezolvat. Anomaliile încep după 3 zile de date. Dacă un canal nu răspunde, nodusDNS reîncearcă timp de 24 de ore.
 
+"Limba alertelor" alege limba mesajelor trimise: la început engleza, sau italiana ori româna. Este aceeași pentru toate canalele și nu depinde de limba panoului. Alertele trimise de pluginuri rămân în limba pluginului.
+
 ### Canale
 
 - **ntfy**: cel mai simplu. Instalează aplicația, alege un nume de topic lung și greu de ghicit și abonează-te.

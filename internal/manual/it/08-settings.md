@@ -297,6 +297,8 @@ In "Cosa mandare" scegli, per ogni tipo di avviso, se riceverlo via email e se r
 
 Il report dice quante richieste e quanti blocchi ci sono stati, il confronto col periodo prima, i dispositivi seguiti in silenzio e cosa c'è da sistemare. Le anomalie cominciano dopo 3 giorni di dati. Se un canale non risponde, nodusDNS riprova per 24 ore.
 
+"Lingua degli avvisi" sceglie la lingua di quello che viene mandato: all'inizio inglese, oppure italiano o rumeno. Vale per tutti i canali e non dipende dalla lingua del pannello. Gli avvisi mandati dai plugin restano nella lingua del plugin.
+
 ### Canali
 
 - **ntfy**: il più semplice. Installa l'app, scegli un nome di topic lungo e difficile, e iscriviti.
