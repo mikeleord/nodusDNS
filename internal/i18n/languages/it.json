@@ -723,6 +723,7 @@
   "Default 50, for clients coming from outside without an ID. All devices behind the same router count as one: raise it if there are many. Your networks have no limit.": "Predefinito 50, per chi arriva da fuori senza un ID. Tutti i dispositivi dietro lo stesso router contano come uno solo: alzalo se sono tanti. Le tue reti non hanno limite.",
   "Default 50. All devices behind the same router count as one: raise it if there are many. Your networks have no limit.": "Predefinito 50. Tutti i dispositivi dietro lo stesso router contano come uno solo: alzalo se sono tanti. Le tue reti non hanno limite.",
   "You are logged out.": "Sei uscito.",
+  "Open this address again with https:// in front.": "Riapri questo indirizzo con https:// davanti.",
   "First turn on two-step verification, in Your account": "Prima attiva la verifica in due passaggi, in Il tuo account",
   "First setup": "Prima configurazione",
   "Before restoring I save a copy of the current state below, so you can go back. DNS keeps answering during the restart.": "Prima del ripristino salvo una copia dello stato attuale qui sotto, così puoi tornare indietro. Il DNS continua a rispondere durante il riavvio.",

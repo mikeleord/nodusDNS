@@ -20,12 +20,14 @@ import (
 	"net/url"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"nodusdns/internal/filter"
 	"nodusdns/internal/i18n"
+	"nodusdns/internal/realip"
 	"nodusdns/internal/store"
 )
 
@@ -153,20 +155,73 @@ func (a *App) panelHost(host string) bool {
 	}
 	a.front.Lock()
 	defer a.front.Unlock()
-	if time.Since(a.front.at) > 5*time.Second {
-		a.front.on, a.front.names = a.Filter.Mode() == filter.ModePage, nil
-		if a.front.on {
-			a.front.names = a.panelNames()
-		}
-		a.front.at = time.Now()
-	}
+	a.front.refresh(a)
 	if !a.front.on {
 		return true
 	}
 	if h, _, _ := strings.Cut(host, "."); h == a.front.machine {
 		return true
 	}
-	return slices.ContainsFunc(a.front.names, func(n string) bool { return host == n || strings.HasSuffix(host, "."+n) })
+	return under(host, a.front.names)
+}
+
+// refresh rereads the names if they are old; with the lock held.
+func (f *frontCache) refresh(a *App) {
+	if time.Since(f.at) > 5*time.Second {
+		f.on, f.names, f.at = a.Filter.Mode() == filter.ModePage, a.panelNames(), time.Now()
+	}
+}
+
+// under: host is one of the names, or below one of them.
+func under(host string, names []string) bool {
+	return slices.ContainsFunc(names, func(n string) bool { return host == n || strings.HasSuffix(host, "."+n) })
+}
+
+// homeSuffixes: endings that exist only inside a private network.
+var homeSuffixes = []string{"lan", "home", "internal", "intranet", "private", "corp", "localdomain", "home.arpa"}
+
+// RedirectURL: the HTTPS address for whoever arrives on port 80, "" if there is no
+// name to send to. Behind a reverse proxy the port is the one of the proxy.
+func (a *App) RedirectURL(r *http.Request, port string) string {
+	host := a.redirectHost(r)
+	if host == "" {
+		return ""
+	}
+	if realip.Forwarded(r) {
+		_, port, _ = net.SplitHostPort(r.Host)
+		if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
+			return "https://" + hostURL(host) + "/"
+		}
+	}
+	return "https://" + net.JoinHostPort(host, port) + "/"
+}
+
+// redirectHost: the name to send whoever arrives on port 80 to. The one asked
+// for if it is ours (see panelNames), an IP or a home network name; otherwise the
+// server name. Empty if there is none: a name we do not know is never repeated.
+func (a *App) redirectHost(r *http.Request) string {
+	host := hostOnly(r.Host)
+	if ip, err := netip.ParseAddr(host); err == nil {
+		return ip.WithZone("").String()
+	}
+	if !validHost(host) {
+		host = ""
+	}
+	a.front.Lock()
+	a.front.refresh(a)
+	names := a.front.names
+	a.front.Unlock()
+	if host != "" && (!strings.Contains(host, ".") || under(host, names) || under(host, homeSuffixes)) {
+		return host
+	}
+	return a.Store.Setting("server_name", "")
+}
+
+// NoRedirect: the answer when there is no name to send to.
+func (a *App) NoRedirect(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	http.Error(w, i18n.T(a.langFor(r, store.User{}), i18n.N("Open this address again with https:// in front.")), http.StatusMisdirectedRequest)
 }
 
 // frontCache: the panel names, reread every 5 seconds.

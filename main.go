@@ -418,7 +418,8 @@ func main() {
 	if tlsSrv != nil {
 		tlsSrv.Handler, tlsSrv.ErrorLog = up.Wrap(behind(full)), quiet
 		if cfg.WebHTTPRedirect {
-			srv.Handler = behind(viaProxy(full, app.Front(httpsRedirect(app.HTTPSAddr))))
+			_, port, _ := net.SplitHostPort(cfg.WebTLSListen)
+			srv.Handler = behind(viaProxy(full, app.Front(httpsRedirect(func(r *http.Request) string { return app.RedirectURL(r, port) }, app.NoRedirect))))
 		}
 		go func() {
 			log.Printf("web on https://%s", cfg.WebTLSListen)
@@ -528,13 +529,18 @@ func (tlsNoise) Write(b []byte) (int, error) {
 
 // httpsRedirect: the HTTP port redirects everything to the HTTPS page, same
 // path. ACME HTTP-01 challenges are not touched (404: lego needs them).
-func httpsRedirect(base func(*http.Request) string) http.Handler {
+func httpsRedirect(base func(*http.Request) string, none http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/.well-known/acme-challenge/") {
 			http.NotFound(w, r)
 			return
 		}
-		http.Redirect(w, r, strings.TrimSuffix(base(r), "/")+r.URL.RequestURI(), http.StatusMovedPermanently)
+		to := base(r)
+		if to == "" {
+			none(w, r)
+			return
+		}
+		http.Redirect(w, r, strings.TrimSuffix(to, "/")+r.URL.RequestURI(), http.StatusMovedPermanently)
 	})
 }
 

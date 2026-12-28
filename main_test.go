@@ -9,7 +9,7 @@ import (
 )
 
 func TestHTTPSRedirect(t *testing.T) {
-	h := httpsRedirect(func(*http.Request) string { return "https://dnsbox:8453/" })
+	h := httpsRedirect(func(*http.Request) string { return "https://dnsbox:8453/" }, http.NotFound)
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", "http://dnsbox:8090/blocklist?x=1", nil))
 	if w.Code != http.StatusMovedPermanently || w.Header().Get("Location") != "https://dnsbox:8453/blocklist?x=1" {

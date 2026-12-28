@@ -723,6 +723,7 @@
   "Default 50, for clients coming from outside without an ID. All devices behind the same router count as one: raise it if there are many. Your networks have no limit.": "Implicit 50, pentru cine vine din afară fără ID. Toate dispozitivele din spatele aceluiași router contează ca unul singur: mărește-l dacă sunt multe. Rețelele tale nu au limită.",
   "Default 50. All devices behind the same router count as one: raise it if there are many. Your networks have no limit.": "Implicit 50. Toate dispozitivele din spatele aceluiași router contează ca unul singur: mărește-l dacă sunt multe. Rețelele tale nu au limită.",
   "You are logged out.": "Te-ai deconectat.",
+  "Open this address again with https:// in front.": "Deschide din nou această adresă cu https:// în față.",
   "First turn on two-step verification, in Your account": "Activează mai întâi verificarea în doi pași, în Contul tău",
   "First setup": "Prima configurare",
   "Before restoring I save a copy of the current state below, so you can go back. DNS keeps answering during the restart.": "Înainte de restaurare salvez mai jos o copie a stării actuale, ca să poți reveni. DNS-ul continuă să răspundă în timpul repornirii.",

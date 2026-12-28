@@ -6,11 +6,14 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"nodusdns/internal/filter"
+	"nodusdns/internal/realip"
 	"nodusdns/internal/store"
 )
 
@@ -158,5 +161,63 @@ func TestFiltersFile(t *testing.T) {
 	}
 	if len(o.app.Backup.List()) == 0 {
 		t.Error("no copy before the import")
+	}
+}
+
+// From port 80 to HTTPS: only towards names of ours, never the one received.
+func TestRedirectHost(t *testing.T) {
+	e := newEnv(t)
+	to := func(host string) string {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Host = host
+		return e.app.redirectHost(r)
+	}
+	home := map[string]string{"10.0.0.5": "10.0.0.5", "10.0.0.5:80": "10.0.0.5", "[fd00::1]:80": "fd00::1", "[fe80::1%@x]": "fe80::1", "dnsbox": "dnsbox",
+		"dnsbox.local": "dnsbox.local", "DNSbox.lan": "dnsbox.lan", "dns.home.arpa": "dns.home.arpa"}
+	for h, want := range home {
+		if got := to(h); got != want {
+			t.Errorf("%s goes to %q, want %q", h, got, want)
+		}
+	}
+	for _, h := range []string{"other.example", "lan.other.example", "a b", "", "x/y", "evil.example/@dnsbox"} {
+		if got := to(h); got != "" {
+			t.Errorf("without a server name %q goes to %q", h, got)
+		}
+	}
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("GET", "http://other.example/", nil)
+	r.Header.Set("Accept-Language", "it")
+	e.app.NoRedirect(w, r)
+	if w.Code != 421 || w.Header().Get("Location") != "" || strings.Contains(w.Body.String(), "other.example") || !strings.Contains(w.Body.String(), "Riapri") {
+		t.Errorf("no name: %d %s", w.Code, w.Body)
+	}
+
+	e.app.Store.SetSetting("server_name", "dns.home.example")
+	e.app.Store.SetSetting("page_hosts", "panel.elsewhere.example")
+	e.app.front.at = time.Time{}
+	home["other.example"], home["dns.home.example.other.example"], home["a b"] = "dns.home.example", "dns.home.example", "dns.home.example"
+	home["tel.dns.home.example"], home["panel.elsewhere.example"] = "tel.dns.home.example", "panel.elsewhere.example"
+	for h, want := range home {
+		if got := to(h); got != want {
+			t.Errorf("with a server name %s goes to %q, want %q", h, got, want)
+		}
+	}
+	// address: our port, or the one of the reverse proxy
+	for _, c := range []struct{ proxy, host, want string }{
+		{"", "dns.home.example:80", "https://dns.home.example:8443/"},
+		{"", "[fd00::1]", "https://[fd00::1]:8443/"},
+		{"192.0.2.1/32", "dns.home.example", "https://dns.home.example/"},
+		{"192.0.2.1/32", "dns.home.example:8444", "https://dns.home.example:8444/"},
+		{"192.0.2.1/32", "other.example", "https://dns.home.example/"},
+	} {
+		r := httptest.NewRequest("GET", "/", nil) // from 192.0.2.1
+		r.Host = c.host
+		got := ""
+		realip.Handler(func() []netip.Prefix { return realip.ParseNets(c.proxy) }, http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			got = e.app.RedirectURL(r, "8443")
+		})).ServeHTTP(httptest.NewRecorder(), r)
+		if got != c.want {
+			t.Errorf("%+v: %q", c, got)
+		}
 	}
 }
