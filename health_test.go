@@ -136,6 +136,10 @@ func TestHealthTranslated(t *testing.T) {
 	if len(texts) < 10 {
 		t.Fatalf("only %d names found", len(texts))
 	}
+	// shown only on the dashboard
+	texts = append(texts, "starting: no answer (no answer from the server)", "answers in 12 ms", "none enabled", "all answer (3)", "waiting for dnsdist", "arriving",
+		"listening: DoQ (853/udp)", "off", "off (certificate missing)", "the first one arrives shortly", "the last one 5 hours ago", "none",
+		"15000 addresses in the list", "dnsdist and Recursor are the newest", "300 GB free")
 	texts = append(texts, "no answer (timeout)", "answers SERVFAIL for example.com", "answers SERVFAIL for example.com (bogus)", "no address for example.com",
 		"no answer (timeout) · Recursor restart requested", "no answer: DoH, Quad9", "no address: home.example",
 		"dnsdist is not sending statistics to the app (check the logger in dnsdist.conf)",
@@ -147,7 +151,10 @@ func TestHealthTranslated(t *testing.T) {
 		"not recording: only 400 MB free on the disk, it starts again above 700 MB", "not recording: the log has reached its maximum space (500 MB)",
 		"new version of dnsdist 2.1.0 (installed: 2.0.0): run install.sh again on the server",
 		"new version of dnsdist 2.1.0 (installed: 2.0.0), pdns-recursor 5.4.1 (installed: 5.4.0): run install.sh again on the server")
-	english := regexp.MustCompile(`\b(the|for|ago|free|installed|expires|answers?|updated|days|hours|run|not)\b`)
+	if got := i18n.T("ro", "the last one 5 hours ago"); got != "ultima acum 5 ore" {
+		t.Errorf("ro: %q", got)
+	}
+	english := regexp.MustCompile(`\b(the|for|ago|free|installed|expires|answers?|updated|days|hours|run|not|starting|last|listening)\b`)
 	for _, lang := range []string{"it", "ro"} {
 		for _, s := range texts {
 			got := i18n.T(lang, s)

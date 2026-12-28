@@ -234,7 +234,7 @@ func setupHealth(hm *health.Manager, cfg config.Config, ln listen.Conf, fm *filt
 		if age > 48*time.Hour && time.Since(started) > time.Hour {
 			return false, true, "the last one is from " + health.Ago(age)
 		}
-		return true, false, "last " + health.Ago(age)
+		return true, false, "the last one " + health.Ago(age)
 	})
 }
 

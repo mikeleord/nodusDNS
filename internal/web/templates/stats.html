@@ -3,7 +3,7 @@
 <p class="lead">{{if .All}}{{num64 .All}} {{t `requests since startup (`}}{{ago .Since}}{{t `), of which`}} {{printf "%.1f" .BlockedPct}}{{t `% blocked.`}} <span class="small muted" data-updated></span>{{else}}{{t `No requests since startup (`}}{{ago .Since}}{{t `): set`}} {{$.DNSAddr}} {{t `as DNS on your devices.`}}{{end}}</p>
 
 {{range $.Banners}}<div class="banner plugin" style="margin:0 0 10px" title="{{t `Message from the plugin %s` .Plugin}}">{{.Text}}</div>{{end}}
-{{range .Health}}{{if not .OK}}<div class="banner{{if not .Warn}} err{{end}}" style="margin:0 0 10px"><b>{{.Name}}:</b> {{.Detail}} <span class="small muted">· {{ago .Since}}</span></div>{{end}}{{end}}
+{{range .Health}}{{if not .OK}}<div class="banner{{if not .Warn}} err{{end}}" style="margin:0 0 10px"><b>{{t .Name}}:</b> {{t .Detail}} <span class="small muted">· {{ago .Since}}</span></div>{{end}}{{end}}
 {{if and .UnknownMax (gt .Unknown .UnknownMax)}}<div class="banner err" style="margin:0 0 10px">{{t `%d unrecognised clients in the last 24 hours (threshold %d).` .Unknown .UnknownMax}}{{if $.Admin}} <a href="/devices">{{t `Devices`}}</a> · <a href="/settings/security#client">{{t `Change the threshold`}}</a>{{end}}</div>{{end}}
 {{template "pause" $}}
 <div class="kpis">
@@ -76,7 +76,7 @@
 
 {{if .Health}}<section class="panel">
 <header><h2>{{t `Service status`}} {{help "dashboard#service-status"}}</h2><p>{{t `checked every minute · last`}} {{hm .HealthAt}} {{t `· alerts in Settings › Alerts`}}</p></header>
-<div class="rows">{{range .Health}}<div class="row"><span><span class="dot {{if .OK}}green{{else if .Warn}}amber{{else}}red{{end}}"></span><b>{{.Name}}</b></span><span class="small muted">{{.Detail}}</span></div>{{end}}</div>
+<div class="rows">{{range .Health}}<div class="row"><span><span class="dot {{if .OK}}green{{else if .Warn}}amber{{else}}red{{end}}"></span><b>{{t .Name}}</b></span><span class="small muted">{{t .Detail}}</span></div>{{end}}</div>
 </section>{{else if .HealthOn}}<section class="panel">
 <header><h2>{{t `Service status`}} {{help "dashboard#service-status"}}</h2></header>
 <p class="small muted">{{t `First check in progress… (a few seconds after start-up)`}}</p>

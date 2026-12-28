@@ -1064,3 +1064,19 @@ func TestPublicPort(t *testing.T) {
 		t.Errorf("profile with only the IP (%s): %s", host, b)
 	}
 }
+
+// The service status on the dashboard is in the language of the page.
+func TestHealthLanguage(t *testing.T) {
+	e := newEnv(t)
+	hm := health.New(e.app.Store, nil)
+	hm.Add("disk", "Disk space", func(context.Context) (bool, bool, string) { return true, false, "3.0 GB free" })
+	hm.Add("backup", "Backups", func(context.Context) (bool, bool, string) { return false, true, "no backup on the server" })
+	hm.RunOnce(t.Context())
+	e.app.Health = hm
+	_, b := e.get("/")
+	for _, want := range []string{"<b>Spazio su disco</b>", "3.0 GB liberi", "<b>Copie di sicurezza:</b> in avvio: nessuna copia sul server"} {
+		if !strings.Contains(b, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+}
