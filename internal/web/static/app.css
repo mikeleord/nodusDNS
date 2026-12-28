@@ -65,6 +65,7 @@ small,.small{font-size:12px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .rows{display:grid;gap:3px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px}
+.checks .row{grid-template-columns:fit-content(50%) minmax(0,1fr)}.checks .row>:last-child{text-align:right;overflow-wrap:anywhere}
 .row .n{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
 .row .name{position:relative;padding:2px 6px;border-radius:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .row .name::before{content:"";position:absolute;inset:0;width:var(--w);background:var(--blue-soft);z-index:-1}

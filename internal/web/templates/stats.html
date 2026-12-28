@@ -76,7 +76,7 @@
 
 {{if .Health}}<section class="panel">
 <header><h2>{{t `Service status`}} {{help "dashboard#service-status"}}</h2><p>{{t `checked every minute · last`}} {{hm .HealthAt}} {{t `· alerts in Settings › Alerts`}}</p></header>
-<div class="rows">{{range .Health}}<div class="row"><span><span class="dot {{if .OK}}green{{else if .Warn}}amber{{else}}red{{end}}"></span><b>{{t .Name}}</b></span><span class="small muted">{{t .Detail}}</span></div>{{end}}</div>
+<div class="rows checks">{{range .Health}}<div class="row"><span><span class="dot {{if .OK}}green{{else if .Warn}}amber{{else}}red{{end}}"></span><b>{{t .Name}}</b></span><span class="small muted">{{t .Detail}}</span></div>{{end}}</div>
 </section>{{else if .HealthOn}}<section class="panel">
 <header><h2>{{t `Service status`}} {{help "dashboard#service-status"}}</h2></header>
 <p class="small muted">{{t `First check in progress… (a few seconds after start-up)`}}</p>
