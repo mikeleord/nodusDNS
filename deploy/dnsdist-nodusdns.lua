@@ -20,7 +20,7 @@ local ndRebindOK = newCDBKVStore(dir .. "rebind_ok.cdb", 30) -- exceptions chose
 local ndPBlock = newCDBKVStore(dir .. "plugin_block.cdb", 30)
 local ndPAllow = newCDBKVStore(dir .. "plugin_allow.cdb", 30)
 
--- options (Settings page), reread every 5 s from the block_mode file:
+-- options (Settings page), read at the start and every 5 s from the block_mode file:
 -- first line the mode, then key=value lines
 ndMode = "zero"
 ndCname = true  -- blocks the trackers hidden behind an alias (CNAME)
@@ -28,11 +28,7 @@ ndRebind = true -- drops public answers pointing to home IPs
 local ndPage4, ndPage6 = nil, nil -- ndMode = "page": the nodusDNS addresses
 local ndPause = 0 -- network blocking paused until this time (Unix seconds)
 local ndQueryLog = false -- the query log plugin is on: the answers go to the app too
-local ndLast = 0
-addMaintenanceCallback(function()
-  local now = os.time()
-  if now - ndLast < 5 then return end
-  ndLast = now
+local function ndLoadOptions()
   -- the file exists only while the plugin is on
   local ql = io.open(dir .. "query_log_on", "r")
   ndQueryLog = ql ~= nil
@@ -53,6 +49,14 @@ addMaintenanceCallback(function()
     ndPause, ndPage4, ndPage6 = pause, p4, p6
     f:close()
   end
+end
+ndLoadOptions()
+local ndLast = 0
+addMaintenanceCallback(function()
+  local now = os.time()
+  if now - ndLast < 5 then return end
+  ndLast = now
+  ndLoadOptions()
 end)
 
 -- networks to answer (Settings › Security): acl.txt, one network per line,
@@ -755,7 +759,7 @@ addMaintenanceCallback(function()
   if not ok then errlog("nodusDNS: CrowdSec: " .. tostring(err)) end
 end)
 
--- wildcards and regular expressions: regex.txt, reread every 5 s. Each line is
+-- wildcards and regular expressions: regex.txt, read at the start and every 5 s. Each line is
 -- "<UA|UB|LA|LB> <expression>", with many rules merged into one (RE2). The rules
 -- are on top and only set a tag: the order further below decides.
 local ndRxText, ndRxN, ndRxNames = "", 0, {}
@@ -781,13 +785,17 @@ local function ndLoadRegex()
   for _, n in ipairs(old) do rmRule(n) end
   infolog("nodusDNS: " .. #ndRxNames .. " groups of wildcard or regex rules")
 end
+local function ndTryRegex()
+  local ok, err = pcall(ndLoadRegex)
+  if not ok then errlog("nodusDNS: regex.txt: " .. tostring(err)) end
+end
+ndTryRegex()
 local ndRxLast = 0
 addMaintenanceCallback(function()
   local now = os.time()
   if now - ndRxLast < 5 then return end
   ndRxLast = now
-  local ok, err = pcall(ndLoadRegex)
-  if not ok then errlog("nodusDNS: regex.txt: " .. tostring(err)) end
+  ndTryRegex()
 end)
 
 -- DNS over HTTPS: Firefox, if secure DNS is not mandatory, takes 0.0.0.0 and
