@@ -92,7 +92,7 @@ Gira sul tuo server e il filtro non dipende da un account nel cloud.
 - **Certificati**: li chiede a Let's Encrypt e li rinnova da solo. Puoi anche
   caricarne uno tuo.
 - **Controllo di salute** ogni minuto. Gli **avvisi** arrivano su ntfy,
-  Telegram, un webhook o email.
+  Telegram, un webhook o email, in inglese, italiano o rumeno.
 - **Backup** e ripristino dal pannello, con una copia automatica ogni giorno e
   una prima di ogni aggiornamento (tiene le ultime 7).
 - **Utenti**: amministratore o sola lettura. Il pannello è in italiano,

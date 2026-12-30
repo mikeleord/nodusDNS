@@ -94,7 +94,7 @@ It runs on your own server, and the filter has no cloud account behind it.
 - **Certificates**: requested from Let's Encrypt and renewed automatically.
   You can also upload your own.
 - **Health check** every minute. **Alerts** go to ntfy, Telegram, a webhook
-  or email.
+  or email, in English, Italian or Romanian.
 - **Backup** and restore from the panel, with an automatic copy every day and
   one before every update (the last 7 are kept).
 - **Users**: administrator or read-only. The panel is in English, Italian
