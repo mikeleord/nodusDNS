@@ -276,6 +276,11 @@ func CheckZoneRecord(r store.ZoneRecord, others []store.ZoneRecord) (store.ZoneR
 		if tag != "issue" && tag != "issuewild" && tag != "iodef" || strings.ContainsAny(val, "\"\\") {
 			return r, errors.New(`CAA: write "issue letsencrypt.org", "issuewild ..." or "iodef mailto:..."`)
 		}
+		for _, c := range val {
+			if c < 32 || c > 126 {
+				return r, errors.New("the text contains characters that are not allowed")
+			}
+		}
 		if r.Prio != 0 && r.Prio != 128 {
 			return r, errors.New("CAA: flag 0 or 128")
 		}

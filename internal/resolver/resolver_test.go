@@ -323,3 +323,22 @@ func newTestManager(t *testing.T) *Manager {
 	}
 	return m
 }
+
+// CAA: only plain text, like TXT.
+func TestCAACharacters(t *testing.T) {
+	for v, ok := range map[string]bool{
+		"issue letsencrypt.org":       true,
+		"issue ;":                     true,
+		"iodef mailto:me@example.com": true,
+		"issue a\x01b.org":            false,
+		"issue a.org\nx":              false,
+		"issue a\x7f.org":             false,
+		"issue caff\u00e8.org":        false,
+		"issue a.org; accounturi=\tx": false,
+	} {
+		_, err := CheckZoneRecord(store.ZoneRecord{Zone: "home.example", Host: "@", Type: "CAA", Value: v}, nil)
+		if (err == nil) != ok {
+			t.Errorf("%q: %v", v, err)
+		}
+	}
+}
