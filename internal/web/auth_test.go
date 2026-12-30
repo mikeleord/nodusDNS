@@ -258,3 +258,16 @@ func TestSameOrigin(t *testing.T) {
 		}
 	}
 }
+
+// The browser keeps no copy of the pages; the static files are not private.
+func TestNoStore(t *testing.T) {
+	e := newEnv(t)
+	for p, want := range map[string]string{"/": "no-store", "/account": "no-store", "/settings/backup": "no-store", "/login": "no-store",
+		"/api/stats": "no-store", "/nothing-here": "no-store", "/static/app.css": ""} {
+		rec := httptest.NewRecorder()
+		e.h.ServeHTTP(rec, e.req("GET", p, nil))
+		if got := rec.Header().Get("Cache-Control"); got != want {
+			t.Errorf("%s: %q", p, got)
+		}
+	}
+}

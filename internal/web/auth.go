@@ -158,6 +158,9 @@ func (a *App) authMiddleware(next http.Handler) http.Handler {
 	api := a.apiHandler()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		securityHeaders(w)
+		if !strings.HasPrefix(r.URL.Path, "/static/") { // private data: not kept on the disk of the browser
+			w.Header().Set("Cache-Control", "no-store")
+		}
 		r = withLang(r, a.langFor(r, store.User{}))
 		if strings.HasPrefix(r.URL.Path, apiPrefix) { // token instead of cookies
 			a.apiServe(w, r, api)
