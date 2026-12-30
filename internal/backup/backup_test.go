@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"database/sql"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -281,5 +282,32 @@ func TestAutoKeepsSeven(t *testing.T) {
 	}
 	if _, err := m.Open("../nodusdns.db"); err == nil {
 		t.Error("Open outside the list")
+	}
+}
+
+// The limit is on the whole backup too, not only on each file.
+func TestStageTotal(t *testing.T) {
+	st := open(t, t.TempDir())
+	dir := t.TempDir()
+	m := &Manager{Store: st, DataDir: dir}
+	old := maxTotal
+	maxTotal = 1 << 20
+	t.Cleanup(func() { maxTotal = old })
+	big := map[string]string{"manifest.json": "{}"}
+	for i := range 4 {
+		big[fmt.Sprintf("tls/%d", i)] = strings.Repeat("0", 300<<10) // each one is allowed
+	}
+	many := map[string]string{}
+	for i := range maxEntries + 1 {
+		many[fmt.Sprintf("tls/%d", i)] = ""
+	}
+	for name, files := range map[string]map[string]string{"size": big, "number": many} {
+		_, err := m.Stage(bytes.NewReader(targz(files)))
+		if err == nil || !strings.Contains(err.Error(), "once unpacked") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if ents, _ := os.ReadDir(dir); len(ents) > 0 {
+		t.Errorf("left on disk: %v", ents)
 	}
 }

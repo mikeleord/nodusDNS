@@ -30,9 +30,14 @@ const (
 	notifyName = "notify.json" // channels and choices of Settings › Alerts
 	format     = 1
 	maxFile    = 256 << 20 // 256 MiB per file
+	maxEntries = 1000      // files in a backup: a normal one has a few tens
 	keepAuto   = 7
 	autoPrefix = "nodusdns-"
 )
+
+// maxTotal: everything a backup may hold once unpacked, so that a small file
+// cannot fill the disk (a variable for the tests).
+var maxTotal int64 = maxFile + 64<<20
 
 // Manifest describes the content of the backup.
 type Manifest struct {
@@ -132,6 +137,7 @@ func (m *Manager) Stage(r io.Reader) (Manifest, error) {
 	}
 	tr := tar.NewReader(gz)
 	seen := map[string]bool{}
+	total, entries := int64(0), 0
 	for {
 		h, err := tr.Next()
 		if err == io.EOF {
@@ -149,6 +155,10 @@ func (m *Manager) Stage(r io.Reader) (Manifest, error) {
 		}
 		if h.Size > maxFile {
 			return man, fmt.Errorf("%s too large", name)
+		}
+		total += h.Size
+		if entries++; total > maxTotal || entries > maxEntries {
+			return man, errors.New("the backup is too large once unpacked")
 		}
 		dst := filepath.Join(tmp, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
