@@ -119,6 +119,37 @@ func publicForm(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
+// maxForm: the limit of the forms of who is signed in, the same that Go already
+// has for the ones that are not multipart.
+const maxForm = 10 << 20
+
+// ownLimit: the uploads of files, each with its own limit in its handler.
+func ownLimit(path string) bool {
+	switch path {
+	case backupPath + "/restore", backupPath + "/filters", pluginsPath + "/upload", "/resolution/zone-import", certsPath + "/upload":
+		return true
+	}
+	return false
+}
+
+// privateForm reads the form of a page for signed in users within maxForm; false
+// if the request was refused.
+func privateForm(w http.ResponseWriter, r *http.Request) bool {
+	if r.Method != "POST" || ownLimit(r.URL.Path) {
+		return true
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxForm)
+	err := r.ParseForm()
+	if err == nil {
+		err = r.ParseMultipartForm(maxForm)
+	}
+	if err != nil && err != http.ErrNotMultipart {
+		deny(w, r, http.StatusRequestEntityTooLarge, "Request refused: form too big or incomplete")
+		return false
+	}
+	return true
+}
+
 func (a *App) authMiddleware(next http.Handler) http.Handler {
 	api := a.apiHandler()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -184,6 +215,9 @@ func (a *App) authMiddleware(next http.Handler) http.Handler {
 			return
 		}
 		r = withLang(r, a.langFor(r, u))
+		if !privateForm(w, r) {
+			return
+		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, u)))
 	})
 }
