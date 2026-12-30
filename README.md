@@ -115,8 +115,8 @@ better choice.
 **Choose another one if you want:**
 
 - **something proven.** The others have years of use and outside security
-  reports behind them. nodusDNS is written by one person with the help of AI,
-  and nobody outside the project has reviewed its security yet;
+  reports behind them. nodusDNS is new and has not had an independent review
+  yet;
 - **Docker, Windows, macOS or a router.** nodusDNS runs only on Debian,
   Ubuntu and openSUSE Leap 16, and has no Docker image;
 - **a small machine.** nodusDNS runs three services (dnsdist, PowerDNS
@@ -126,6 +126,11 @@ better choice.
 - **several servers kept in step, or a full authoritative DNS server**:
   Technitium does both;
 - **a large community**, with forums, apps and tools made by others.
+
+**What we check.** Before every release we run the automated tests and an
+internal security check. GitHub analyses the code with CodeQL. The code is
+open, written by one person with the help of AI: anyone can read it and report
+a problem to us privately.
 
 **nodusDNS may suit you if you want:**
 

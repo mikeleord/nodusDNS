@@ -113,9 +113,8 @@ scelta migliore.
 **Scegline un altro se vuoi:**
 
 - **qualcosa di collaudato.** Gli altri hanno alle spalle anni di uso e
-  segnalazioni di sicurezza esterne. nodusDNS è scritto da una persona sola
-  con l'aiuto dell'AI, e nessuno fuori dal progetto ne ha ancora controllato
-  la sicurezza;
+  segnalazioni di sicurezza esterne. nodusDNS è nuovo e un controllo
+  indipendente non c'è ancora stato;
 - **Docker, Windows, macOS o un router.** nodusDNS gira solo su Debian,
   Ubuntu e openSUSE Leap 16 e non ha un'immagine Docker;
 - **una macchina piccola.** nodusDNS usa tre servizi (dnsdist, PowerDNS
@@ -125,6 +124,11 @@ scelta migliore.
 - **più server allineati tra loro, o un server DNS autorevole completo**:
   Technitium fa entrambe le cose;
 - **una comunità grande**, con forum, app e strumenti fatti da altri.
+
+**Come lo controlliamo.** Prima di ogni versione girano i test automatici e
+facciamo un controllo di sicurezza interno. GitHub analizza il codice con
+CodeQL. Il codice è aperto, scritto da una persona sola con l'aiuto dell'AI:
+chiunque può leggerlo e segnalarci un problema in privato.
 
 **nodusDNS può fare per te se vuoi:**
 
