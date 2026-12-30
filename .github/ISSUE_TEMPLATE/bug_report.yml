@@ -13,7 +13,7 @@ body:
     attributes:
       label: nodusDNS version
       description: At the bottom of the panel, or `nodusdns -version` on the server.
-      placeholder: v0.1.0-beta.3
+      placeholder: v0.1.0-beta.4
     validations:
       required: true
   - type: input
