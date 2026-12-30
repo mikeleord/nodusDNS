@@ -2,6 +2,8 @@ package resolver
 
 import (
 	"bytes"
+	"encoding/csv"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -173,5 +175,36 @@ t TXT "RRSIG ; ( not closed"
 	_, err = ParseZoneFile(strings.Replace(f, "10.0.0.5", "10.0.0.555", 1), "", "", nil)
 	if err == nil || !strings.Contains(err.Error(), "line: 13:") {
 		t.Fatal(err)
+	}
+}
+
+// A text that a spreadsheet would run as a formula goes out harmless and comes
+// back in as it was.
+func TestCSVFormula(t *testing.T) {
+	var recs []store.ZoneRecord
+	for i, v := range []string{`=HYPERLINK("http://x.example")`, "+1", "-1", "@SUM(1)", "'=1", "''=1", "'quoted'", "'", "v=spf1 -all"} {
+		recs = append(recs, store.ZoneRecord{Zone: "home.example", Host: fmt.Sprintf("t%d", i), Type: "TXT", Value: v})
+	}
+	var buf bytes.Buffer
+	if err := ExportCSV(&buf, recs, nil); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := csv.NewReader(bytes.NewReader(buf.Bytes())).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rows[1:] {
+		if strings.ContainsRune("=+-@", rune(row[3][0])) {
+			t.Errorf("formula: %q", row[3])
+		}
+	}
+	im, err := ParseZoneFile(buf.String(), FmtCSV, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, r := range im.Zones[0].Records {
+		if r.Value != recs[i].Value {
+			t.Errorf("%q came back as %q", recs[i].Value, r.Value)
+		}
 	}
 }

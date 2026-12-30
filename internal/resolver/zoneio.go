@@ -486,6 +486,9 @@ func parseCSV(text, zone string) (Imported, error) {
 		}
 		rec := store.ZoneRecord{Host: get("name"), Type: strings.ToUpper(get("type")), Value: get("value"), TTL: num("ttl"),
 			Prio: num("priority"), Weight: num("weight"), Port: num("port")}
+		if rec.Type == "TXT" && strings.HasPrefix(rec.Value, "'") && formula(rec.Value) {
+			rec.Value = rec.Value[1:]
+		}
 		switch strings.ToLower(get("enabled")) {
 		case "0", "no", "false":
 			rec.Disabled = true
@@ -605,6 +608,13 @@ func ExportHosts(z store.Zone, recs []store.ZoneRecord) string {
 	return b.String()
 }
 
+// formula: a spreadsheet would run this text, or it is one already protected
+// (with ' in front, as in the export of the query log).
+func formula(s string) bool {
+	s = strings.TrimLeft(s, "'")
+	return s != "" && strings.ContainsRune("=+-@", rune(s[0]))
+}
+
 // ExportCSV: all the columns, can be imported again without losing anything.
 func ExportCSV(w io.Writer, recs []store.ZoneRecord, singles []store.LocalRecord) error {
 	c := csv.NewWriter(w)
@@ -624,6 +634,10 @@ func ExportCSV(w io.Writer, recs []store.ZoneRecord, singles []store.LocalRecord
 		switch r.Type { // the final dot says the name is complete (e.g. a zone with a single label)
 		case "CNAME", "PTR", "ALIAS", "MX", "SRV":
 			v = strings.TrimSuffix(v, ".") + "."
+		case "TXT": // the only free text; the import takes the ' away
+			if formula(v) {
+				v = "'" + v
+			}
 		}
 		c.Write([]string{r.Zone, r.Host, r.Type, v, num(r.TTL), num(r.Prio), num(r.Weight), num(r.Port), r.Ext, on})
 	}
