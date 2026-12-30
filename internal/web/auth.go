@@ -57,12 +57,14 @@ func selfService(path string) bool {
 	return path == "/logout" || path == "/account" || path == "/account/language" || strings.HasPrefix(path, twoFAPath+"/")
 }
 
+// securityHeaders: the pages have style="..." attributes but no <style>, so only
+// the attributes are allowed (browsers without style-src-elem use style-src).
 func securityHeaders(w http.ResponseWriter) {
 	h := w.Header()
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("X-Frame-Options", "DENY")
 	h.Set("Referrer-Policy", "same-origin")
-	h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
+	h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
 }
 
 // sameOrigin: a POST must come from our pages (CSRF defence
