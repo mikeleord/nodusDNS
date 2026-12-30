@@ -226,3 +226,35 @@ func TestRoleChangeErrorIsShown(t *testing.T) {
 		t.Errorf("role not saved: %s", u.Role)
 	}
 }
+
+// A browser that hides where the request comes from is accepted only if another
+// header says that it is our page.
+func TestSameOrigin(t *testing.T) {
+	for _, c := range []struct {
+		origin, referer, site string
+		want                  bool
+	}{
+		{"http://example.com", "", "", true},
+		{"https://evil.example", "", "", false},
+		{"null", "", "", false},
+		{"null", "", "cross-site", false},
+		{"null", "", "same-site", false},
+		{"null", "", "same-origin", true},
+		{"null", "http://example.com/account", "", true},
+		{"null", "https://evil.example/", "", false},
+		{"", "http://example.com/account", "", true},
+		{"", "https://evil.example/", "", false},
+		{"", "", "", true}, // not a browser
+		{"", "", "cross-site", false},
+	} {
+		r := httptest.NewRequest("POST", "/account", nil)
+		for k, v := range map[string]string{"Origin": c.origin, "Referer": c.referer, "Sec-Fetch-Site": c.site} {
+			if v != "" {
+				r.Header.Set(k, v)
+			}
+		}
+		if got := sameOrigin(r); got != c.want {
+			t.Errorf("%+v: %v", c, got)
+		}
+	}
+}

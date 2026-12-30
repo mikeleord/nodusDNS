@@ -69,10 +69,14 @@ func securityHeaders(w http.ResponseWriter) {
 // together with the SameSite=Strict cookie).
 func sameOrigin(r *http.Request) bool {
 	src := r.Header.Get("Origin")
-	if src == "" || src == "null" {
+	hidden := src == "null" // a browser that hides where the request comes from
+	if src == "" || hidden {
 		src = r.Header.Get("Referer")
 	}
 	if src == "" {
+		if hidden { // in plain HTTP Sec-Fetch-Site is missing: it proves nothing
+			return r.Header.Get("Sec-Fetch-Site") == "same-origin"
+		}
 		return r.Header.Get("Sec-Fetch-Site") == "" || r.Header.Get("Sec-Fetch-Site") == "same-origin"
 	}
 	u, err := url.Parse(src)
